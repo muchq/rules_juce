@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   build:
+    name: build (${{ startsWith(matrix.os, 'macos-') && 'macos' || matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -41,6 +42,7 @@ jobs:
           if-no-files-found: error
 
   validate:
+    name: validate (${{ startsWith(matrix.os, 'macos-') && 'macos' || matrix.os }})
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15

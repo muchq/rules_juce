@@ -96,5 +96,7 @@ from this checkout with the following command.
 gh api --method POST repos/muchq/rules_juce/rulesets --input ci/required-checks.json
 ```
 
-Check existing rulesets before installing. Keep the required contexts in
-sync with job names when changing the runner matrix.
+Check existing rulesets before installing. The macOS job names
+are `build (macos)` and `validate (macos)`. Keep those names stable when
+updating the runner image. For an existing ruleset, edit the two macOS
+checks in place and leave both Ubuntu checks selected.
