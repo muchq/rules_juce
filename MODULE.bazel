@@ -1,0 +1,4 @@
+module(
+    name = "rules_juce",
+    version = "0.0.0",
+)
