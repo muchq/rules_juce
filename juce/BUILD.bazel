@@ -11,3 +11,10 @@ cc_binary(
     srcs = ["bundle.cpp"],
     visibility = ["//visibility:public"],
 )
+
+# Expose JUCE to consumer libraries without exposing the internal repository name.
+alias(
+    name = "processors",
+    actual = "@juce//:processors",
+    visibility = ["//visibility:public"],
+)

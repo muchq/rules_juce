@@ -29,12 +29,30 @@ if [[ -n ${REBUILD_ROOT:-} ]]; then
     fi
 fi
 
-bazel "${startup[@]}" build "${flags[@]}" --nobuild //...
-bazel "${startup[@]}" test "${flags[@]}" --nofetch //...
+build_and_test() {
+    bazel "${startup[@]}" build "${flags[@]}" --nobuild "$@"
+    bazel "${startup[@]}" test "${flags[@]}" --nofetch "$@"
+}
+
+build_and_test //...
 
 # Only the native build needs to inspect and archive the outputs for validation.
 if [[ -n ${REBUILD_ROOT:-} ]]; then exit 0; fi
-git diff --exit-code -- MODULE.bazel.lock
+# The consumer is a separate Bzlmod root. Exercise the documented archive
+# first, then run the same test against this checkout to catch API regressions.
+(
+    root=$PWD
+    cd examples/consumer
+    targets=(//:polarity_test //:Polarity_vst3)
+    if [[ $(uname) == Darwin ]]; then targets+=(//:Polarity_au); fi
+    flags+=(--nocache_test_results)
+    echo "Testing the pinned rules_juce archive"
+    build_and_test "${targets[@]}"
+    echo "Testing the rules_juce checkout"
+    flags+=(--override_module="rules_juce=$root")
+    build_and_test "${targets[@]}"
+)
+git diff --exit-code -- MODULE.bazel.lock examples/consumer/MODULE.bazel.lock
 cd bazel-bin/examples/gain
 if [[ $(uname) == Darwin ]]; then
     nm -gU Gain.component/Contents/MacOS/Gain | grep ' _GainAUFactory$'

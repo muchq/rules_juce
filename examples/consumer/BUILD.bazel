@@ -1,0 +1,30 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_juce//juce:defs.bzl", "juce_plugin")
+
+cc_library(
+    name = "invert",
+    srcs = ["invert.cpp"],
+    hdrs = ["invert.h"],
+    linkstatic = True,
+    deps = ["@rules_juce//juce:processors"],
+)
+
+juce_plugin(
+    name = "Polarity",
+    srcs = ["polarity.cpp"],
+    hdrs = ["polarity.h"],
+    bundle_id = "com.muchq.polarity",
+    manufacturer = "MuchQ",
+    manufacturer_code = "MchQ",
+    plugin_code = "Plty",
+    deps = [":invert"],
+)
+
+cc_test(
+    name = "polarity_test",
+    size = "small",
+    srcs = ["polarity_test.cpp"],
+    linkstatic = True,
+    deps = [":Polarity_processor"],
+)
