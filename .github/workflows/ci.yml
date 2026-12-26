@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   build:
+    name: build (${{ startsWith(matrix.os, 'macos-') && 'macos' || matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -28,8 +29,12 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+      - name: Test bundle comparison
+        run: python3 -B ci/test_compare_bundles.py
       - name: Build unsigned bundles and test the processor
         run: bash ci/build.sh
+      - name: Rebuild in isolation and compare unsigned bundles
+        run: bash ci/reproduce.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugins-${{ matrix.os }}
@@ -37,6 +42,7 @@ jobs:
           if-no-files-found: error
 
   validate:
+    name: validate (${{ startsWith(matrix.os, 'macos-') && 'macos' || matrix.os }})
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
