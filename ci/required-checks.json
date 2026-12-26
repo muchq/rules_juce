@@ -12,9 +12,9 @@
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
           {"context": "build (ubuntu-24.04)", "integration_id": 15368},
-          {"context": "build (macos-15)", "integration_id": 15368},
+          {"context": "build (macos-26)", "integration_id": 15368},
           {"context": "validate (ubuntu-24.04)", "integration_id": 15368},
-          {"context": "validate (macos-15)", "integration_id": 15368}
+          {"context": "validate (macos-26)", "integration_id": 15368}
         ]
       }
     }

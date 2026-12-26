@@ -56,7 +56,7 @@ builds the same source with different metadata to test isolation.
   [checksummed Debian 13 headers and link libraries](juce/linux.bzl).
   Hosts need the normal X11, FreeType and Fontconfig runtimes. No local
   JUCE checkout, Projucer, CMake or system development packages are needed.
-- macOS CI selects Xcode 16.4 (16F6) and SDK 15.5. These remain external
+- macOS CI selects Xcode 26.6 (17F113) and SDK 26.5. These remain external
   platform inputs. Compilation uses JUCE's Objective-C++ module variants.
 - [CI](.github/workflows/ci.yml) resolves dependencies before running the
   sandboxed build with repository fetching disabled. Separate disposable

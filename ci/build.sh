@@ -5,11 +5,11 @@ flags=(-c opt --lockfile_mode=error --jobs=3)
 bundles=(Gain.vst3)
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
-        export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
-        xcodebuild -version | grep -Fx 'Build version 16F6'
-        test "$(xcrun --sdk macosx --show-sdk-version)" = 15.5
-        flags+=(--xcode_version=16.4 --macos_sdk_version=15.5
-                --action_env=JUCE_APPLE_SDK=16F6-15.5 --macos_minimum_os=12.0)
+        export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
+        xcodebuild -version | grep -Fx 'Build version 17F113'
+        test "$(xcrun --sdk macosx --show-sdk-version)" = 26.5
+        flags+=(--xcode_version=26.6 --macos_sdk_version=26.5
+                --action_env=JUCE_APPLE_SDK=17F113-26.5 --macos_minimum_os=12.0)
         bundles+=(Gain.component)
         ;;
     Linux-x86_64) ;;

@@ -21,6 +21,7 @@ _PACKAGES = [
 ]
 
 # The live pool drops a version once it is superseded. The snapshot keeps it.
+# A new pin needs a snapshot from after its version was published.
 _MIRRORS = [
     "https://deb.debian.org/debian/",
     "https://snapshot.debian.org/archive/debian/20261220T000000Z/",
