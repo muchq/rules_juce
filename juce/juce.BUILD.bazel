@@ -1,0 +1,110 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:objc_library.bzl", "objc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# Each module has a single main translation unit. On Apple platforms its
+# Objective-C++ version includes the C++ version. Compile only one of them.
+MODULES = [
+    "juce_audio_basics",
+    "juce_audio_processors",
+    "juce_audio_processors_headless",
+    "juce_core",
+    "juce_data_structures",
+    "juce_events",
+    "juce_graphics",
+    "juce_gui_basics",
+    "juce_gui_extra",
+]
+
+MAC = "@platforms//os:macos"
+
+cc_library(
+    name = "headers",
+    defines = ["JUCE_MODULE_AVAILABLE_" + m + "=1" for m in MODULES] + [
+        "JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1",
+        "JUCE_STANDALONE_APPLICATION=0",
+        "JUCE_USE_CURL=0",
+        "JUCE_WEB_BROWSER=0",
+        "JUCE_VST3_CAN_REPLACE_VST2=0",
+    ],
+    includes = [
+        "modules",
+        "modules/juce_audio_plugin_client/AU",
+        "modules/juce_audio_processors_headless/format_types/VST3_SDK",
+    ],
+    textual_hdrs = glob(["modules/" + m + "/**" for m in MODULES + ["juce_audio_plugin_client"]]),
+    deps = select({
+        "@platforms//os:linux": ["@juce_linux//:linux_deps"],
+        "//conditions:default": [],
+    }),
+)
+
+objc_library(
+    name = "apple_modules",
+    copts = [
+        "-std=c++17",
+        "-fvisibility=hidden",
+    ],
+    non_arc_srcs = ["modules/{0}/{0}.mm".format(m) for m in MODULES],
+    sdk_frameworks = [
+        "Accelerate",
+        "AudioToolbox",
+        "AudioUnit",
+        "Cocoa",
+        "CoreAudio",
+        "CoreMIDI",
+        "Foundation",
+        "IOKit",
+        "QuartzCore",
+        "Security",
+    ],
+    target_compatible_with = [MAC],
+    weak_sdk_frameworks = [
+        "Metal",
+        "MetalKit",
+        "UserNotifications",
+    ],
+    deps = [":headers"],
+)
+
+cc_library(
+    name = "processors",
+    srcs = glob(
+        ["modules/" + m + "/*.c" for m in MODULES] +
+        ["modules/{0}/{0}_*.cpp".format(m) for m in MODULES],
+        allow_empty = True,
+    ) + select({
+        MAC: [],
+        "//conditions:default": ["modules/{0}/{0}.cpp".format(m) for m in MODULES],
+    }),
+    copts = ["-fvisibility=hidden"],
+    linkopts = select({
+        MAC: [],
+        "//conditions:default": [
+            "-ldl",
+            "-lpthread",
+            "-lrt",
+        ],
+    }),
+    deps = [":headers"] + select({
+        MAC: [":apple_modules"],
+        "//conditions:default": [],
+    }),
+)
+
+filegroup(
+    name = "vst3_sources",
+    srcs = select({
+        MAC: ["modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm"],
+        "//conditions:default": ["modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp"],
+    }),
+)
+
+filegroup(
+    name = "au_sources",
+    srcs = [
+        "modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm",
+        "modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm",
+    ],
+)
