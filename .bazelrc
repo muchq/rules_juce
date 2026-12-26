@@ -1,0 +1,3 @@
+build --incompatible_strict_action_env
+build --cxxopt=-std=c++17
+test --test_output=errors

@@ -1,19 +1,68 @@
 # rules_juce
 
-Bazel rules for building [JUCE](https://juce.com/) audio effects and instruments on macOS.
+Experimental Bazel rules for [JUCE 9](https://github.com/juce-framework/JUCE/releases/tag/9.0.7)
+audio plug-ins. The first example builds a mono/stereo gain effect with one
+automatable parameter. See the [roadmap](https://github.com/muchq/rules_juce/issues/1)
+for the release criteria.
 
-## Status
+## Try the example
 
-This repository contains the initial Bazel module. The plug-in rules are still in development.
+Use Bazelisk from the repository root. The repository pins Bazel 9.3.2.
+The first run fetches the toolchain and source archives.
 
-## First milestone
+```sh
+bazel test -c opt //examples/gain:gain_test
+bazel build -c opt //examples/gain:Gain_vst3
+# On macOS only
+bazel build -c opt //examples/gain:Gain_au
+```
 
-Build one gain effect as both an Audio Unit v2 (`.component`) and a VST3 (`.vst3`) from the same processor source. Use JUCE's [CMake example](https://github.com/juce-framework/JUCE/blob/master/examples/CMake/AudioPlugin/CMakeLists.txt) as a reference for the plug-in metadata and format wrappers.
+| Native host | Output under `bazel-bin/examples/gain/` |
+| --- | --- |
+| Linux x86_64 | `Gain.vst3/Contents/x86_64-linux/Gain.so` |
+| macOS arm64 | `Gain.vst3/Contents/MacOS/Gain` and `Gain.component/Contents/MacOS/Gain` |
 
-- Test the gain processor independently of the plug-in host.
-- Package both bundles with Bazel and verify their exported entry points.
-- Validate the Audio Unit with `auval` and both formats with [pluginval](https://github.com/Tracktion/pluginval) on macOS.
+Copy the whole bundle to a host search path for local testing. The build never
+installs or registers plug-ins. On macOS, sign the copy before loading it
+(e.g. `codesign --force --sign - /path/to/Gain.component` for local use).
 
-## Getting started
+## Declare a plug-in
 
-With [Bazelisk](https://github.com/bazelbuild/bazelisk) installed, run `bazel query //...` to check that Bazel can load the workspace.
+See [examples/gain](examples/gain) for the complete processor and tests.
+
+```starlark
+load("//juce:defs.bzl", "juce_plugin")
+
+juce_plugin(
+    name = "Gain",
+    srcs = ["gain.cpp"],
+    bundle_id = "com.muchq.gain",
+    manufacturer = "MuchQ",
+    manufacturer_code = "MchQ",
+    plugin_code = "Gain",
+)
+```
+
+Provide a `createPluginFilter()` factory and include
+`<juce_audio_processors/juce_audio_processors.h>`. Link a `cc_test` against
+`:Gain_processor` to exercise it without either wrapper. Each wrapper has
+its own entry point and shares the processor. A second VST3 target, Trim,
+builds the same source with different metadata to test isolation.
+
+## Build boundaries
+
+- Linux uses the pinned Zig/Clang toolchain, libc++ and glibc ABI, with
+  [checksummed Debian 13 headers and link libraries](juce/linux.bzl).
+  Hosts need the normal X11, FreeType and Fontconfig runtimes. No local
+  JUCE checkout, Projucer, CMake or system development packages are needed.
+- macOS CI selects Xcode 16.4 (16F6) and SDK 15.5. These remain external
+  platform inputs. Compilation uses JUCE's Objective-C++ module variants.
+- [CI](.github/workflows/ci.yml) resolves dependencies before running the
+  sandboxed build with repository fetching disabled. Separate disposable
+  runners validate copies with pluginval at strictness 5 and macOS auval.
+  Byte-for-byte reproducibility and cross-worker cache reuse remain open.
+- This initial example covers VST3 and AUv2. Standalone apps, editor assets
+  and a tested external Bzlmod consumer are tracked in the roadmap.
+
+JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
+Review its AGPLv3 and commercial licensing options before distributing a plug-in.

@@ -1,0 +1,31 @@
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//juce:defs.bzl", "juce_plugin")
+
+juce_plugin(
+    name = "Gain",
+    srcs = ["gain.cpp"],
+    bundle_id = "com.muchq.gain",
+    manufacturer = "MuchQ",
+    manufacturer_code = "MchQ",
+    plugin_code = "Gain",
+)
+
+cc_test(
+    name = "gain_test",
+    size = "small",
+    srcs = ["gain_test.cpp"],
+    deps = [":Gain_processor"],
+)
+
+# Exercise two identities in the same build. Reusing the source catches
+# accidental global JUCE settings without maintaining a second processor.
+juce_plugin(
+    name = "Trim",
+    srcs = ["gain.cpp"],
+    bundle_id = "com.muchq.trim",
+    formats = ["vst3"],
+    manufacturer = "MuchQ Tests",
+    manufacturer_code = "Test",
+    plugin_code = "Trim",
+    version = "2.0.0",
+)

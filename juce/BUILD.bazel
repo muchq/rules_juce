@@ -1,0 +1,9 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
+exports_files(["juce.BUILD.bazel"])
+
+cc_binary(
+    name = "bundle",
+    srcs = ["bundle.cpp"],
+    visibility = ["//visibility:public"],
+)
