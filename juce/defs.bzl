@@ -209,7 +209,9 @@ def juce_plugin(
             cc_binary(
                 name = name,
                 srcs = sources,
-                linkopts = select({_LINUX: ["-Wl,--strip-debug"], "//conditions:default": []}),
+                # ALSA is provided by the host at runtime. Its own glibc references
+                # can be newer than the Zig sysroot used to link our executable.
+                linkopts = select({_LINUX: ["-Wl,--strip-debug", "-Wl,--allow-shlib-undefined"], "//conditions:default": []}),
                 local_defines = ["JucePlugin_Build_Standalone=1", "JUCE_STANDALONE_APPLICATION=1"],
                 linkstatic = True,
                 deps = [":" + processor, Label("@juce//:standalone")],

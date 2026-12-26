@@ -11,7 +11,12 @@ int main() {
         processor->processBlock(audio, midi);
         return audio.getMagnitude(0, 512);
     };
-    std::unique_ptr<juce::AudioProcessorEditor> editor(processor->createEditor());
+    const auto close = [&](juce::AudioProcessorEditor* active) {
+        processor->editorBeingDeleted(active);
+        delete active;
+    };
+    std::unique_ptr<juce::AudioProcessorEditor, decltype(close)> editor(
+        processor->createEditorAndMakeActive(), close);
     if (!editor)
         return 1;
     int count = 0;
