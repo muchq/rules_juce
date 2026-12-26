@@ -23,8 +23,9 @@ bazel build -c opt //examples/gain:Gain_au
 | macOS arm64 | `Gain.vst3/Contents/MacOS/Gain` and `Gain.component/Contents/MacOS/Gain` |
 
 Copy the whole bundle to a host search path for local testing. The build never
-installs or registers plug-ins. On macOS, sign the copy before loading it
-(e.g. `codesign --force --sign - /path/to/Gain.component` for local use).
+installs or registers plug-ins. On macOS, make the copy writable and sign
+it before loading it locally. For example, run `chmod -R u+w /path/to/Gain.component`
+and then `codesign --force --sign - /path/to/Gain.component`.
 
 ## Declare a plug-in
 

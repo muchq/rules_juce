@@ -11,8 +11,11 @@ if [[ $(uname) == Darwin ]]; then
     echo '3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f  pluginval.zip' | shasum -a 256 -c -
     ditto -xk pluginval.zip .
     validator=./pluginval.app/Contents/MacOS/pluginval
+    # Bazel outputs are read-only. Sign only the extracted, disposable copies.
+    chmod -R u+w Gain.vst3 Gain.component
     codesign --force --sign - Gain.vst3
     codesign --force --sign - Gain.component
+    "$validator" --strictness-level 5 --validate "$PWD/Gain.vst3"
     components="$HOME/Library/Audio/Plug-Ins/Components"
     mkdir -p "$components"
     test ! -e "$components/Gain.component"
@@ -24,7 +27,6 @@ if [[ $(uname) == Darwin ]]; then
     done
     auval -v aufx Gain MchQ
     "$validator" --strictness-level 5 --validate 'AudioUnit:Effects/aufx,Gain,MchQ'
-    "$validator" --strictness-level 5 --validate "$PWD/Gain.vst3"
 else
     curl -fsSL --retry 3 "$base/pluginval_Linux.zip" -o pluginval.zip
     echo 'c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352  pluginval.zip' | sha256sum -c -
