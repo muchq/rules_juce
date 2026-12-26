@@ -66,3 +66,17 @@ builds the same source with different metadata to test isolation.
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
+
+## Required checks
+
+[ci/required-checks.json](ci/required-checks.json) is the GitHub branch
+ruleset for the two builds and two host validation jobs. The file alone
+does not enable enforcement. A repository administrator can install it once
+from this checkout with the following command.
+
+```sh
+gh api --method POST repos/muchq/rules_juce/rulesets --input ci/required-checks.json
+```
+
+Check existing rulesets before installing. Keep the required contexts in
+sync with job names when changing the runner matrix.

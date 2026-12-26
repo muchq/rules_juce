@@ -170,6 +170,7 @@ def juce_plugin(
     processor = name + "_processor"
     cc_library(
         name = processor,
+        linkstatic = True,
         srcs = srcs,
         defines = defines,
         copts = ["-fvisibility=hidden"],
