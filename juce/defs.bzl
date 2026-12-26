@@ -107,7 +107,8 @@ def juce_plugin(
         is_synth = False,
         midi_input = False,
         midi_output = False,
-        visibility = None):
+        visibility = None,
+        hdrs = []):
     """Declare <name>_processor, <name>_vst3 and/or <name>_au targets.
 
     Use an identifier for name so the AU entry point is a valid C symbol.
@@ -116,7 +117,7 @@ def juce_plugin(
 
     Args:
       name: Product name and prefix of generated targets.
-      srcs: Processor source and header files.
+      srcs: Processor sources and private headers.
       manufacturer: Vendor display name.
       manufacturer_code: Four-character vendor identifier.
       plugin_code: Four-character plug-in identifier.
@@ -128,6 +129,7 @@ def juce_plugin(
       midi_input: Accept MIDI events from the host.
       midi_output: Send MIDI events to the host.
       visibility: Visibility of the finished bundles.
+      hdrs: Public headers exported by the processor library to its dependents.
     """
     if not name or name[0] not in _LETTERS or name.strip(_ALNUM + "_"):
         fail("Plug-in name must be an identifier starting with a letter")
@@ -172,6 +174,7 @@ def juce_plugin(
         name = processor,
         linkstatic = True,
         srcs = srcs,
+        hdrs = hdrs,
         defines = defines,
         copts = ["-fvisibility=hidden"],
         deps = [Label("@juce//:processors")] + deps,
