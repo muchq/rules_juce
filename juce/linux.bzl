@@ -43,7 +43,7 @@ cc_library(
     hdrs = glob(["usr/include/**/*.h"]),
     includes = ["usr/include", "usr/include/freetype2"],
     additional_linker_inputs = LIBRARIES,
-    linkopts = ["$(location :%s)" % lib for lib in LIBRARIES],
+    linkopts = ["$(execpath :%s)" % lib for lib in LIBRARIES],
     visibility = ["//visibility:public"],
 )
 """)
