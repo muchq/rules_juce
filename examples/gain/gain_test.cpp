@@ -8,10 +8,11 @@
     return 1; \
 } } while (false)
 
-int main() {
+int main(int argc, char** argv) {
     // Exercise the actual processor without a DAW, audio device or format wrapper.
     std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
-    CHECK(processor->getName() == "Gain");
+    CHECK(argc == 2);
+    CHECK(processor->getName() == juce::String(argv[1]));
     CHECK(processor->getParameters().size() == 1);
     auto* gain = processor->getParameters()[0];
     CHECK(gain->isAutomatable());

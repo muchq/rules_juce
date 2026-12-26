@@ -31,14 +31,19 @@ def _linux_deps(ctx):
     ctx.file("BUILD.bazel", """
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 
+# Use declared file paths instead of Bazel's -l:SONAME form, which Zig's
+# driver cannot resolve. The resulting DT_NEEDED entries use the SONAMEs.
+LIBRARIES = glob([
+    "usr/lib/x86_64-linux-gnu/libfontconfig.so.1.*",
+    "usr/lib/x86_64-linux-gnu/libfreetype.so.6.*",
+])
+
 cc_library(
     name = "linux_deps",
     hdrs = glob(["usr/include/**/*.h"]),
     includes = ["usr/include", "usr/include/freetype2"],
-    srcs = glob([
-        "usr/lib/x86_64-linux-gnu/libfontconfig.so.1.*",
-        "usr/lib/x86_64-linux-gnu/libfreetype.so.6.*",
-    ]),
+    additional_linker_inputs = LIBRARIES,
+    linkopts = ["$(location :%s)" % lib for lib in LIBRARIES],
     visibility = ["//visibility:public"],
 )
 """)

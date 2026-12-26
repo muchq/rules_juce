@@ -1,6 +1,10 @@
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 
-exports_files(["juce.BUILD.bazel"])
+exports_files([
+    "juce.BUILD.bazel",
+    "linux_finalize.cpp",
+    "vst3.lds",
+])
 
 cc_binary(
     name = "bundle",

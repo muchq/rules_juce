@@ -113,6 +113,21 @@ def juce_plugin(
     Use an identifier for name so the AU entry point is a valid C symbol.
     The processor must implement createPluginFilter(). Each wrapper links it
     independently and receives only the build flag for its own format.
+
+    Args:
+      name: Product name and prefix of generated targets.
+      srcs: Processor source and header files.
+      manufacturer: Vendor display name.
+      manufacturer_code: Four-character vendor identifier.
+      plugin_code: Four-character plug-in identifier.
+      bundle_id: Reverse-DNS bundle identifier.
+      version: Three decimal components in the range 0 to 255.
+      formats: List containing "vst3", "au", or both.
+      deps: Extra C++ libraries required by the processor.
+      is_synth: Advertise this plug-in as an instrument.
+      midi_input: Accept MIDI events from the host.
+      midi_output: Send MIDI events to the host.
+      visibility: Visibility of the finished bundles.
     """
     if not name or name[0] not in _LETTERS or name.strip(_ALNUM + "_"):
         fail("Plug-in name must be an identifier starting with a letter")
@@ -160,6 +175,7 @@ def juce_plugin(
         copts = ["-fvisibility=hidden"],
         deps = [Label("@juce//:processors")] + deps,
     )
+    export_map = Label("//juce:vst3.lds")
     for fmt in formats:
         if fmt not in ("vst3", "au"):
             fail("Unknown plug-in format " + fmt)
@@ -181,7 +197,12 @@ def juce_plugin(
         )
         cc_binary(
             name = target + ".so",
-            srcs = select({_MAC: [], "//conditions:default": sources}),
+            srcs = select({_MAC: [], "//conditions:default": sources + [Label("//juce:linux_finalize.cpp")]}),
+            additional_linker_inputs = select({_LINUX: [export_map], "//conditions:default": []}),
+            linkopts = select({
+                _LINUX: ["-Wl,--version-script=$(location %s)" % export_map, "-Wl,-z,defs", "-Wl,--strip-debug"],
+                "//conditions:default": [],
+            }),
             copts = ["-fvisibility=hidden", "-D" + flag],
             linkshared = True,
             linkstatic = True,

@@ -14,6 +14,7 @@ cc_test(
     name = "gain_test",
     size = "small",
     srcs = ["gain_test.cpp"],
+    args = ["Gain"],
     deps = [":Gain_processor"],
 )
 
@@ -28,4 +29,12 @@ juce_plugin(
     manufacturer_code = "Test",
     plugin_code = "Trim",
     version = "2.0.0",
+)
+
+cc_test(
+    name = "trim_test",
+    size = "small",
+    srcs = ["gain_test.cpp"],
+    args = ["Trim"],
+    deps = [":Trim_processor"],
 )
