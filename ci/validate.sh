@@ -45,6 +45,8 @@ else
     unzip -q pluginval.zip
     xvfb-run -a ./delay/editor_smoke
     xvfb-run -a ./synth/editor_smoke
+    xvfb-run -a ./synth/check_category gain/Gain.vst3/Contents/x86_64-linux/Gain.so Fx
+    xvfb-run -a ./synth/check_category synth/Synth.vst3/Contents/x86_64-linux/Synth.so "Instrument|Synth"
     xvfb-run -a python3 "$smoke" ./synth/Synth
     for plugin in gain/Gain.vst3 delay/Delay.vst3 synth/Synth.vst3; do
         xvfb-run -a ./pluginval --strictness-level 5 --validate "$PWD/$plugin"

@@ -62,7 +62,7 @@ if [[ $(uname) == Darwin ]]; then
     test "$(plutil -extract CFBundlePackageType raw synth/Synth.app/Contents/Info.plist)" = APPL
     test "$(plutil -extract AudioComponents.0.type raw synth/Synth.component/Contents/Info.plist)" = aumu
 else
-    files+=(synth/Synth)
+    files+=(synth/Synth synth/check_category)
     test -x synth/Synth
 fi
 for name in Gain Delay Synth; do

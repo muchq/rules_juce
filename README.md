@@ -164,11 +164,11 @@ bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_juce", version = "0.0.0")
 
 # rules_juce is not published in the Bazel Central Registry yet.
-REVISION = "aaf2474ccb0de1708f46efec38902f8103ca39ca"
+REVISION = "4e412337d47b83ffc0bd546947b3cd279b617fab"
 
 archive_override(
     module_name = "rules_juce",
-    integrity = "sha256-jr+qjL9kI6NKXxSwoi8Ye7LA1DINx4QjHPFfSRXNrpo=",
+    integrity = "sha256-Hd/V5RoIi2tVhzOX9OXoDVAchPOJAgtCVChkLUPooEQ=",
     strip_prefix = "rules_juce-" + REVISION,
     urls = ["https://github.com/muchq/rules_juce/archive/" + REVISION + ".tar.gz"],
 )
