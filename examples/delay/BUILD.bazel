@@ -1,0 +1,37 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//juce:defs.bzl", "juce_binary_data", "juce_plugin")
+
+juce_binary_data(
+    name = "DelayArt",
+    srcs = [
+        "art/echo-trail.svg",
+        "art/pulse.svg",
+    ],
+)
+
+juce_plugin(
+    name = "Delay",
+    srcs = ["delay.cpp"],
+    bundle_id = "com.muchq.delay",
+    manufacturer = "MuchQ",
+    manufacturer_code = "MchQ",
+    plugin_code = "Dlay",
+    deps = [":DelayArt"],
+)
+
+cc_test(
+    name = "delay_test",
+    size = "small",
+    srcs = ["delay_test.cpp"],
+    linkstatic = True,
+    deps = [":Delay_processor"],
+)
+
+# The editor needs a display. CI runs this copy on the validation worker.
+cc_binary(
+    name = "editor_smoke",
+    srcs = ["editor_smoke.cpp"],
+    linkstatic = True,
+    deps = [":Delay_processor"],
+)

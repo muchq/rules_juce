@@ -1,6 +1,6 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
-load("@rules_juce//juce:defs.bzl", "juce_plugin")
+load("@rules_juce//juce:defs.bzl", "juce_binary_data", "juce_plugin")
 
 cc_library(
     name = "invert",
@@ -21,10 +21,19 @@ juce_plugin(
     deps = [":invert"],
 )
 
+# Keep test vectors out of the shipped plug-in.
+juce_binary_data(
+    name = "TestSignals",
+    srcs = ["stereo.txt"],
+)
+
 cc_test(
     name = "polarity_test",
     size = "small",
     srcs = ["polarity_test.cpp"],
     linkstatic = True,
-    deps = [":Polarity_processor"],
+    deps = [
+        ":Polarity_processor",
+        ":TestSignals",
+    ],
 )

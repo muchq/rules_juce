@@ -33,4 +33,6 @@ else
 fi
 
 cmp MODULE.bazel.lock "$work/source/MODULE.bazel.lock"
-python3 ci/compare_bundles.py bazel-bin/examples/gain "$work/source/bazel-bin/examples/gain"
+for example in gain delay; do
+    python3 ci/compare_bundles.py "bazel-bin/examples/$example" "$work/source/bazel-bin/examples/$example"
+done

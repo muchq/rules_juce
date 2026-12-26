@@ -1,21 +1,37 @@
 // Only :Polarity_processor provides this header and the plug-in definitions.
 #include "polarity.h"
+#include "TestSignals.h"
+#include <sstream>
 
 int main() {
     Polarity processor;
     if (processor.getName() != "Polarity")
         return 1;
 
-    processor.prepareToPlay(48000, 32);
-    juce::AudioBuffer<float> audio(2, 32);
-    juce::MidiBuffer midi;
+    // Each row gives left and right inputs followed by the expected outputs.
+    std::istringstream rows(std::string(
+        reinterpret_cast<const char*>(TestSignals::data_stereo_txt),
+        TestSignals::data_stereo_txtSize));
+    juce::AudioBuffer<float> audio(2, 32), expected(2, 32);
     audio.clear();
-    audio.setSample(0, 0, 0.25f);
-    audio.setSample(1, 31, -0.5f);
+    expected.clear();
+    int count = 0;
+    while (rows >> std::ws && !rows.eof()) {
+        if (count == audio.getNumSamples() ||
+            !(rows >> audio.getWritePointer(0)[count] >> audio.getWritePointer(1)[count]
+                   >> expected.getWritePointer(0)[count] >> expected.getWritePointer(1)[count]))
+            return 1;
+        ++count;
+    }
+    if (count == 0)
+        return 1;
+
+    juce::MidiBuffer midi;
+    processor.prepareToPlay(48000, 32);
     processor.processBlock(audio, midi);
     processor.releaseResources();
-    return audio.getSample(0, 0) == -0.25f && audio.getSample(1, 31) == 0.5f &&
-                   audio.getSample(0, 31) == 0.0f
-               ? 0
-               : 1;
+    for (int c = 0; c < 2; ++c)
+        for (int i = 0; i < audio.getNumSamples(); ++i)
+            if (audio.getSample(c, i) != expected.getSample(c, i))
+                return 1;
 }

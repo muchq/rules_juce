@@ -50,6 +50,65 @@ Provide a `createPluginFilter()` factory and include
 its own entry point and shares the processor. A second VST3 target, Trim,
 builds the same source with different metadata to test isolation.
 
+## Embed assets in a plug-in
+
+[Delay](examples/delay) is a mono/stereo eighth-note delay with an automatable
+Mix control. It follows host tempo from 30 to 300 BPM and defaults to 120 BPM
+without a valid host tempo. Its editor draws the pulse icon and echo trail
+from two SVGs compiled into each plug-in.
+
+```sh
+bazel test -c opt //examples/delay:delay_test //tests/binary_data:bytes_test
+bazel build -c opt //examples/delay:Delay_vst3
+# On macOS only
+bazel build -c opt //examples/delay:Delay_au
+```
+
+Use `juce_binary_data` to create a C++ library and pass it to `juce_plugin`
+in `deps`, as in [the Delay build](examples/delay/BUILD.bazel).
+
+```starlark
+load("//juce:defs.bzl", "juce_binary_data", "juce_plugin")
+
+juce_binary_data(
+    name = "DelayArt",
+    srcs = ["art/echo-trail.svg", "art/pulse.svg"],
+)
+
+juce_plugin(
+    name = "Delay",
+    srcs = ["delay.cpp"],
+    bundle_id = "com.muchq.delay",
+    manufacturer = "MuchQ",
+    manufacturer_code = "MchQ",
+    plugin_code = "Dlay",
+    deps = [":DelayArt"],
+)
+```
+
+The target name supplies the header stem and C++ namespace. Choose a unique
+C++ identifier starting with a letter. Each symbol starts with `data_` and
+uses the file's basename, replacing runs of punctuation with an underscore
+and dropping leading and trailing punctuation. Bazel rejects collisions
+including names that overlap a generated size constant.
+
+```cpp
+#include "examples/delay/DelayArt.h"
+
+auto icon = juce::Drawable::createFromImageData(
+    DelayArt::data_pulse_svg, DelayArt::data_pulse_svgSize);
+```
+
+Each pointer refers to immutable bytes with a trailing zero. The `std::size_t`
+count excludes that zero. Always use the count for binary data. The generated
+library requires no JUCE runtime or asset files at load time. The separate
+[Polarity test](examples/consumer/polarity_test.cpp) embeds stereo test vectors
+in the test executable only.
+
+CI runs the [editor check](examples/delay/editor_smoke.cpp) on a validation
+worker without the example source tree. It renders both SVGs, changes Mix,
+then recreates the processor and editor and checks the recalled value and art.
+
 ## Use rules_juce in another module
 
 The [Polarity example](examples/consumer) is a separate Bazel project. You
@@ -72,11 +131,11 @@ bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_juce", version = "0.0.0")
 
 # rules_juce is not published in the Bazel Central Registry yet.
-REVISION = "ae42e83d7c200cc05da2ed68c5c523063df92e3d"
+REVISION = "85b0aeb24573ecb14dbbb3e05b175d4874eec36c"
 
 archive_override(
     module_name = "rules_juce",
-    integrity = "sha256-UCMuaYpgNIjejFwWkZLHOPTp/adsA0bxi/1i0Epz9pU=",
+    integrity = "sha256-GaISEyY8zZt3e9tm4vkofTlQ3WfWFKN0AKGbLvPIc4w=",
     strip_prefix = "rules_juce-" + REVISION,
     urls = ["https://github.com/muchq/rules_juce/archive/" + REVISION + ".tar.gz"],
 )
@@ -125,8 +184,7 @@ headers in the SDK without linking private frameworks.
   runners validate copies with pluginval at strictness 5 and macOS auval.
   The required build jobs also compare independent builds before signing.
   Cross-worker remote cache reuse remains open.
-- The examples cover VST3 and AUv2. Standalone apps and editor assets
-  are tracked in the roadmap.
+- The examples cover VST3 and AUv2. Standalone apps remain on the roadmap.
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
