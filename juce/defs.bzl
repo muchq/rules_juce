@@ -3,6 +3,9 @@
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load(":binary_data.bzl", _juce_binary_data = "juce_binary_data")
+
+juce_binary_data = _juce_binary_data
 
 _MAC = "@platforms//os:macos"
 _LINUX = "@platforms//os:linux"

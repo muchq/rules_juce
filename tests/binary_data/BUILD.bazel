@@ -1,0 +1,17 @@
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//juce:defs.bzl", "juce_binary_data")
+
+juce_binary_data(
+    name = "Fixtures",
+    srcs = [
+        "all-bytes.bin",
+        "empty.dat",
+    ],
+)
+
+cc_test(
+    name = "bytes_test",
+    size = "small",
+    srcs = ["bytes_test.cpp"],
+    deps = [":Fixtures"],
+)

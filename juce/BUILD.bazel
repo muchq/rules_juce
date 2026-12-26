@@ -18,3 +18,9 @@ alias(
     actual = "@juce//:processors",
     visibility = ["//visibility:public"],
 )
+
+cc_binary(
+    name = "embed",
+    srcs = ["embed.cpp"],
+    visibility = ["//visibility:public"],
+)

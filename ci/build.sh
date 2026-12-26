@@ -4,7 +4,7 @@ set -euo pipefail
 startup=(--nosystem_rc --nohome_rc)
 flags=(-c opt --lockfile_mode=error --jobs=3 --disk_cache= --remote_cache=
        --repo_contents_cache= --sandbox_default_allow_network=false)
-bundles=(Gain.vst3)
+
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
         export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
@@ -12,7 +12,6 @@ case "$(uname -s)-$(uname -m)" in
         test "$(xcrun --sdk macosx --show-sdk-version)" = 26.5
         flags+=(--xcode_version=26.6 --macos_sdk_version=26.5
                 --action_env=JUCE_APPLE_SDK=17F113-26.5 --macos_minimum_os=26.0)
-        bundles+=(Gain.component)
         ;;
     Linux-x86_64) ;;
     *) echo "Unsupported CI platform" >&2; exit 1 ;;
@@ -53,16 +52,23 @@ if [[ -n ${REBUILD_ROOT:-} ]]; then exit 0; fi
     build_and_test "${targets[@]}"
 )
 git diff --exit-code -- MODULE.bazel.lock examples/consumer/MODULE.bazel.lock
-cd bazel-bin/examples/gain
-if [[ $(uname) == Darwin ]]; then
-    nm -gU Gain.component/Contents/MacOS/Gain | grep ' _GainAUFactory$'
-    nm -gU Gain.vst3/Contents/MacOS/Gain | grep ' _GetPluginFactory$'
-    plutil -lint Gain.component/Contents/Info.plist Gain.vst3/Contents/Info.plist
-    for bundle in Gain.component Gain.vst3; do
-        otool -l "$bundle/Contents/MacOS/Gain" | grep -E '^ +minos 26\.0$'
-    done
-else
-    nm -D --defined-only Gain.vst3/Contents/x86_64-linux/Gain.so | grep ' GetPluginFactory$'
-fi
 # tar preserves execute bits across the artifact upload/download boundary.
-tar -cf "$OLDPWD/plugins.tar" "${bundles[@]}"
+archive="$PWD/plugins.tar"
+cd bazel-bin/examples
+files=(delay/editor_smoke)
+for name in Gain Delay; do
+    dir=$(echo "$name" | tr '[:upper:]' '[:lower:]')
+    files+=("$dir/$name.vst3")
+    if [[ $(uname) == Darwin ]]; then
+        files+=("$dir/$name.component")
+        nm -gU "$dir/$name.component/Contents/MacOS/$name" | grep " _${name}AUFactory$"
+        nm -gU "$dir/$name.vst3/Contents/MacOS/$name" | grep ' _GetPluginFactory$'
+        for bundle in "$dir/$name.component" "$dir/$name.vst3"; do
+            plutil -lint "$bundle/Contents/Info.plist"
+            otool -l "$bundle/Contents/MacOS/$name" | grep -E '^ +minos 26\.0$'
+        done
+    else
+        nm -D --defined-only "$dir/$name.vst3/Contents/x86_64-linux/$name.so" | grep ' GetPluginFactory$'
+    fi
+done
+tar -cf "$archive" "${files[@]}"
