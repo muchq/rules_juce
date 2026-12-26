@@ -20,10 +20,16 @@ _PACKAGES = [
     ("pool/main/f/fontconfig/libfontconfig1_2.15.0-2.3_amd64.deb", "7ae91ec59857cc8e375eb2bdd371a4a69daea38f7787d06d474a847867d852b1"),
 ]
 
+# The live pool drops a version once it is superseded. The snapshot keeps it.
+_MIRRORS = [
+    "https://deb.debian.org/debian/",
+    "https://snapshot.debian.org/archive/debian/20261220T000000Z/",
+]
+
 def _linux_deps(ctx):
     for path, checksum in _PACKAGES:
         ctx.download_and_extract(
-            url = "https://deb.debian.org/debian/" + path,
+            url = [mirror + path.replace("+", "%2B") for mirror in _MIRRORS],
             sha256 = checksum,
             type = "deb",
         )
