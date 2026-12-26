@@ -1,0 +1,26 @@
+module(name = "polarity_example")
+
+bazel_dep(name = "rules_cc", version = "0.2.28")
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_juce", version = "0.0.0")
+
+# rules_juce is not published in the Bazel Central Registry yet.
+REVISION = "ae42e83d7c200cc05da2ed68c5c523063df92e3d"
+
+archive_override(
+    module_name = "rules_juce",
+    integrity = "sha256-UCMuaYpgNIjejFwWkZLHOPTp/adsA0bxi/1i0Epz9pU=",
+    strip_prefix = "rules_juce-" + REVISION,
+    urls = ["https://github.com/muchq/rules_juce/archive/" + REVISION + ".tar.gz"],
+)
+
+# Consumers choose their own C++ toolchain. Match rules_juce CI on Linux.
+bazel_dep(name = "hermetic_cc_toolchain", version = "4.3.0", dev_dependency = True)
+
+zig = use_extension("@hermetic_cc_toolchain//toolchain:ext.bzl", "toolchains", dev_dependency = True)
+use_repo(zig, "zig_sdk")
+
+register_toolchains(
+    "@zig_sdk//toolchain:linux_amd64_gnu.2.28",
+    dev_dependency = True,
+)

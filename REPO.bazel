@@ -1,0 +1,2 @@
+# This directory is a separate Bzlmod root, tested independently in CI.
+ignore_directories(["examples/consumer"])

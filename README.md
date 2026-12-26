@@ -27,7 +27,7 @@ installs or registers plug-ins. On macOS, make the copy writable and sign
 it before loading it locally. For example, run `chmod -R u+w /path/to/Gain.component`
 and then `codesign --force --sign - /path/to/Gain.component`.
 
-## Declare a plug-in
+## Declare a plug-in in this repository
 
 See [examples/gain](examples/gain) for the complete processor and tests.
 
@@ -50,6 +50,67 @@ Provide a `createPluginFilter()` factory and include
 its own entry point and shares the processor. A second VST3 target, Trim,
 builds the same source with different metadata to test isolation.
 
+## Use rules_juce in another module
+
+The [Polarity example](examples/consumer) is a separate Bazel project. You
+can copy that directory outside this repository and run these commands from
+the copy with Bazelisk.
+
+```sh
+bazel test -c opt //:polarity_test
+bazel build -c opt //:Polarity_vst3
+# On macOS only
+bazel build -c opt //:Polarity_au
+```
+
+The bundles are `bazel-bin/Polarity.vst3` and `bazel-bin/Polarity.component`.
+To add the rules to an existing project, put the following in `MODULE.bazel`.
+
+```starlark
+bazel_dep(name = "rules_cc", version = "0.2.28")
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_juce", version = "0.0.0")
+
+# rules_juce is not published in the Bazel Central Registry yet.
+REVISION = "ae42e83d7c200cc05da2ed68c5c523063df92e3d"
+
+archive_override(
+    module_name = "rules_juce",
+    integrity = "sha256-UCMuaYpgNIjejFwWkZLHOPTp/adsA0bxi/1i0Epz9pU=",
+    strip_prefix = "rules_juce-" + REVISION,
+    urls = ["https://github.com/muchq/rules_juce/archive/" + REVISION + ".tar.gz"],
+)
+```
+
+Use C++17 or newer. The root module selects the toolchain. The rules'
+development toolchain does not propagate to consumers. For the pinned Linux
+setup, copy the Zig registration from [MODULE.bazel](examples/consumer/MODULE.bazel)
+and the build flags from [.bazelrc](examples/consumer/.bazelrc). Native macOS
+CI uses Xcode.
+
+In your [BUILD.bazel](examples/consumer/BUILD.bazel), load the macro with
+`load("@rules_juce//juce:defs.bzl", "juce_plugin")`. A `cc_library` can depend
+on `@rules_juce//juce:processors` to use JUCE types without any plug-in-specific
+defines. Pass the library to `juce_plugin` via `deps`. Put public processor
+headers in `hdrs` so tests depending on `:Polarity_processor` can include them
+directly. Keep private headers in `srcs`.
+
+CI builds the example with the pinned archive and again with the current
+checkout. To test local rule changes, run this from the repository root.
+
+```sh
+(cd examples/consumer && bazel test -c opt --override_module=rules_juce=../.. //...)
+```
+
+### Using a reduced macOS SDK
+
+The `llvm` 0.8.25 toolchain's default framework set is too small for JUCE.
+The `osx.frameworks` list replaces the defaults, so include both the defaults
+and the frameworks needed by transitive headers. See [MoonBase's framework list](https://github.com/muchq/MoonBase/blob/e7091ef6dfd7bb3d48625e1c1c10407f561453fa/bazel/tools.MODULE.bazel#L10-L56).
+If headers are missing, check that the SDK includes `FontServices` for
+`ApplicationServices` symlinks and `PrintCore` for CUPS headers. Include the
+headers in the SDK without linking private frameworks.
+
 ## Build boundaries
 
 - Linux uses the pinned Zig/Clang toolchain, libc++ and glibc ABI, with
@@ -63,8 +124,8 @@ builds the same source with different metadata to test isolation.
   runners validate copies with pluginval at strictness 5 and macOS auval.
   The required build jobs also compare independent builds before signing.
   Cross-worker remote cache reuse remains open.
-- This initial example covers VST3 and AUv2. Standalone apps, editor assets
-  and a tested external Bzlmod consumer are tracked in the roadmap.
+- The examples cover VST3 and AUv2. Standalone apps and editor assets
+  are tracked in the roadmap.
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
