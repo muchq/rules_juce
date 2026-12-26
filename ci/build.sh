@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-flags=(-c opt --lockfile_mode=error --jobs=3)
+startup=(--nosystem_rc --nohome_rc)
+flags=(-c opt --lockfile_mode=error --jobs=3 --disk_cache= --remote_cache=
+       --repo_contents_cache= --sandbox_default_allow_network=false)
 bundles=(Gain.vst3)
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
@@ -16,9 +18,22 @@ case "$(uname -s)-$(uname -m)" in
     *) echo "Unsupported CI platform" >&2; exit 1 ;;
 esac
 
-# Resolve the same target graph before disabling repository fetches.
-bazel build "${flags[@]}" --nobuild //...
-bazel test "${flags[@]}" --nofetch --sandbox_default_allow_network=false //...
+# Rebuild from a fresh output base with only the prefetched download cache.
+if [[ -n ${REBUILD_ROOT:-} ]]; then
+    startup+=(--batch --output_base="$REBUILD_ROOT/output")
+    flags+=(--repository_cache="$REBUILD_ROOT/cache" --repository_disable_download)
+    if [[ $(uname) == Darwin ]]; then
+        flags+=(--spawn_strategy=darwin-sandbox --sandbox_block_path=/opt/homebrew
+                --sandbox_block_path=/usr/local --repo_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin
+                --action_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin)
+    fi
+fi
+
+bazel "${startup[@]}" build "${flags[@]}" --nobuild //...
+bazel "${startup[@]}" test "${flags[@]}" --nofetch //...
+
+# Only the native build needs to inspect and archive the outputs for validation.
+if [[ -n ${REBUILD_ROOT:-} ]]; then exit 0; fi
 git diff --exit-code -- MODULE.bazel.lock
 cd bazel-bin/examples/gain
 if [[ $(uname) == Darwin ]]; then

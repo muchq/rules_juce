@@ -62,12 +62,29 @@ builds the same source with different metadata to test isolation.
 - [CI](.github/workflows/ci.yml) resolves dependencies before running the
   sandboxed build with repository fetching disabled. Separate disposable
   runners validate copies with pluginval at strictness 5 and macOS auval.
-  Byte-for-byte reproducibility and cross-worker cache reuse remain open.
+  The required build jobs also compare independent builds before signing.
+  Cross-worker remote cache reuse remains open.
 - This initial example covers VST3 and AUv2. Standalone apps, editor assets
   and a tested external Bzlmod consumer are tracked in the roadmap.
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
+
+### Reproduce the CI comparison
+
+From a clean checkout run `bash ci/build.sh`, then `bash ci/reproduce.sh`.
+Both platforms need Bazelisk and Python 3. Linux also needs Docker, and
+macOS needs the pinned Xcode.
+The second script extracts `HEAD` to a new path, uses a fresh Bazel output
+base and copies only cached downloads. It rebuilds and reruns the processor
+tests with repository downloads disabled.
+
+On Linux the rebuild runs without networking in a Debian container with
+runtime libraries and no host headers or pkg-config. On macOS the Darwin
+sandbox blocks reads from `/opt/homebrew` and `/usr/local` during build
+actions. Xcode and the SDK are still host inputs. A diff reports any change
+in bundle paths, modes, SHA-256 hashes or symlink targets. Archive timestamps
+and signatures added by host validation are outside this comparison.
 
 ## Required checks
 
@@ -80,5 +97,7 @@ from this checkout with the following command.
 gh api --method POST repos/muchq/rules_juce/rulesets --input ci/required-checks.json
 ```
 
-Check existing rulesets before installing. Keep the required contexts in
-sync with job names when changing the runner matrix.
+Check existing rulesets before installing. The macOS job names
+are `build (macos)` and `validate (macos)`. Keep those names stable when
+updating the runner image. For an existing ruleset, edit the two macOS
+checks in place and leave both Ubuntu checks selected.
