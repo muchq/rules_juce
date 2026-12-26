@@ -206,7 +206,7 @@ headers in the SDK without linking private frameworks.
 ## Build boundaries
 
 - Linux uses the pinned Zig/Clang toolchain, libc++ and glibc ABI, with
-  [checksummed Debian 13 headers and link libraries](juce/linux.bzl).
+  [checksummed Debian headers and link libraries](juce/linux.bzl).
   Hosts need the normal X11, FreeType and Fontconfig runtimes. Standalone apps
   also need ALSA (`libasound.so.2`). No local
   JUCE checkout, Projucer, CMake or system development packages are needed.
