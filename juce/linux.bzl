@@ -1,6 +1,8 @@
 """Debian 13 x86-64 development files layered over the compiler's libc sysroot."""
 
 _PACKAGES = [
+    ("pool/main/a/alsa-lib/libasound2-dev_1.2.14-1+deb13u1_amd64.deb", "dfa8e8a133ef8704093d03464d86a3e86d26232baf1e3827aa030cb68c437e1c"),
+    ("pool/main/a/alsa-lib/libasound2t64_1.2.14-1+deb13u1_amd64.deb", "5495496142d57e5ad6d581ac5456ec3c87f872c109a2bfb815d154b673eebc67"),
     ("pool/main/libx/libx11/libx11-dev_1.8.12-1_amd64.deb", "530de60c9c6dadd997ae7d74eca2a41b25e849373a5ad5dcdb619aa05713d6e0"),
     ("pool/main/libx/libxext/libxext-dev_1.3.4-1+b3_amd64.deb", "e6bd898976d762a6955ec465870e7f12a3b149f4c5b231b0687e293ed5726532"),
     ("pool/main/libx/libxcomposite/libxcomposite-dev_0.4.6-1_amd64.deb", "2bc810b18f2465d515032db70fbac77c2bb604ced67962960e7ff2f935cc9112"),
@@ -47,10 +49,21 @@ LIBRARIES = glob([
 
 cc_library(
     name = "linux_deps",
-    hdrs = glob(["usr/include/**/*.h"]),
+    hdrs = glob(["usr/include/**/*.h"], exclude = ["usr/include/alsa/**", "usr/include/sys/asoundlib.h", "usr/include/asoundlib.h"]),
     includes = ["usr/include", "usr/include/freetype2"],
     additional_linker_inputs = LIBRARIES,
     linkopts = ["$(execpath :%s)" % lib for lib in LIBRARIES],
+    visibility = ["//visibility:public"],
+)
+
+ALSA = glob(["usr/lib/x86_64-linux-gnu/libasound.so.2.*"])
+
+cc_library(
+    name = "alsa",
+    hdrs = glob(["usr/include/alsa/**/*.h"]),
+    includes = ["usr/include"],
+    additional_linker_inputs = ALSA,
+    linkopts = ["$(execpath :%s)" % lib for lib in ALSA],
     visibility = ["//visibility:public"],
 )
 """)

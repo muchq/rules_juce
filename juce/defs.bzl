@@ -27,6 +27,10 @@ def _version_code(version):
 def _plist(ctx):
     a = ctx.attr
     component = ""
+    if a.format == "standalone":
+        component = """
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSMicrophoneUsageDescription</key><string>Use the selected audio input device.</string>"""
     if a.format == "au":
         component = """
     <key>AudioComponents</key>
@@ -53,16 +57,23 @@ def _plist(ctx):
     <key>CFBundleExecutable</key><string>{name}</string>
     <key>CFBundleIdentifier</key><string>{identifier}</string>
     <key>CFBundleName</key><string>{name}</string>
-    <key>CFBundlePackageType</key><string>BNDL</string>
+    <key>CFBundlePackageType</key><string>{package_type}</string>
     <key>CFBundleShortVersionString</key><string>{version}</string>
     <key>CFBundleVersion</key><string>{version}</string>{component}
 </dict>
 </plist>
-""".format(name = a.product, identifier = a.bundle_id, version = a.version, component = component)
+""".format(
+        name = a.product,
+        identifier = a.bundle_id,
+        version = a.version,
+        component = component,
+        package_type = "APPL" if a.format == "standalone" else "BNDL",
+    )
 
 def _bundle_impl(ctx):
     a = ctx.attr
-    out = ctx.actions.declare_directory(a.product + (".component" if a.format == "au" else ".vst3"))
+    suffix = {"au": ".component", "vst3": ".vst3", "standalone": ".app"}[a.format]
+    out = ctx.actions.declare_directory(a.product + suffix)
     executable = "MacOS/" + a.product if a.apple else "x86_64-linux/" + a.product + ".so"
     inputs = [ctx.file.binary]
     args = [out.path, executable, ctx.file.binary.path]
@@ -87,7 +98,7 @@ _bundle = rule(
         "au_type": attr.string(),
         "binary": attr.label(allow_single_file = True),
         "bundle_id": attr.string(),
-        "format": attr.string(values = ["vst3", "au"]),
+        "format": attr.string(values = ["vst3", "au", "standalone"]),
         "manufacturer": attr.string(),
         "manufacturer_code": attr.string(),
         "plugin_code": attr.string(),
@@ -112,7 +123,7 @@ def juce_plugin(
         midi_output = False,
         visibility = None,
         hdrs = []):
-    """Declare <name>_processor, <name>_vst3 and/or <name>_au targets.
+    """Declare a shared processor and one target for each requested format.
 
     Use an identifier for name so the AU entry point is a valid C symbol.
     The processor must implement createPluginFilter(). Each wrapper links it
@@ -126,7 +137,7 @@ def juce_plugin(
       plugin_code: Four-character plug-in identifier.
       bundle_id: Reverse-DNS bundle identifier.
       version: Three decimal components in the range 0 to 255.
-      formats: List containing "vst3", "au", or both.
+      formats: List of "vst3", "au" and/or "standalone". The default is VST3 and AU.
       deps: Extra C++ libraries required by the processor.
       is_synth: Advertise this plug-in as an instrument.
       midi_input: Accept MIDI events from the host.
@@ -184,16 +195,43 @@ def juce_plugin(
     )
     export_map = Label("//juce:vst3.lds")
     for fmt in formats:
-        if fmt not in ("vst3", "au"):
+        if fmt not in ("vst3", "au", "standalone"):
             fail("Unknown plug-in format " + fmt)
         target = name + "_" + fmt
         sources = [Label("@juce//:" + fmt + "_sources")]
-        flag = "JucePlugin_Build_" + fmt.upper() + "=1"
         compatible = select({
             _MAC: [],
             _LINUX: ["@platforms//:incompatible"] if fmt == "au" else ["@platforms//cpu:x86_64"],
             "//conditions:default": ["@platforms//:incompatible"],
         })
+        if fmt == "standalone":
+            # JUCE supplies main(), device selection, MIDI routing and a window.
+            cc_binary(
+                name = name,
+                srcs = sources,
+                linkopts = select({_LINUX: ["-Wl,--strip-debug"], "//conditions:default": []}),
+                local_defines = ["JucePlugin_Build_Standalone=1", "JUCE_STANDALONE_APPLICATION=1"],
+                linkstatic = True,
+                deps = [":" + processor, Label("@juce//:standalone")],
+                target_compatible_with = compatible,
+            )
+            _bundle(
+                name = target + "_app",
+                product = name,
+                format = fmt,
+                binary = ":" + name,
+                apple = True,
+                bundle_id = bundle_id,
+                version = version,
+                target_compatible_with = [_MAC],
+            )
+            native.alias(
+                name = target,
+                actual = select({_MAC: ":" + target + "_app", "//conditions:default": ":" + name}),
+                visibility = visibility,
+            )
+            continue
+        flag = "JucePlugin_Build_" + fmt.upper() + "=1"
         objc_library(
             name = target + "_apple",
             non_arc_srcs = sources,
