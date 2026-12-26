@@ -33,7 +33,7 @@ build_and_test() {
     bazel "${startup[@]}" test "${flags[@]}" --nofetch "$@"
 }
 
-build_and_test //...
+build_and_test //... //examples/synth:Synth_standalone
 
 # Only the native build needs to inspect and archive the outputs for validation.
 if [[ -n ${REBUILD_ROOT:-} ]]; then exit 0; fi
@@ -42,7 +42,7 @@ if [[ -n ${REBUILD_ROOT:-} ]]; then exit 0; fi
 (
     root=$PWD
     cd examples/consumer
-    targets=(//:polarity_test //:Polarity_vst3)
+    targets=(//:polarity_test //:Polarity_vst3 //:Polarity_standalone)
     if [[ $(uname) == Darwin ]]; then targets+=(//:Polarity_au); fi
     flags+=(--nocache_test_results)
     echo "Testing the pinned rules_juce archive"
@@ -55,8 +55,17 @@ git diff --exit-code -- MODULE.bazel.lock examples/consumer/MODULE.bazel.lock
 # tar preserves execute bits across the artifact upload/download boundary.
 archive="$PWD/plugins.tar"
 cd bazel-bin/examples
-files=(delay/editor_smoke)
-for name in Gain Delay; do
+files=(delay/editor_smoke synth/editor_smoke)
+if [[ $(uname) == Darwin ]]; then
+    files+=(synth/Synth.app)
+    test -x synth/Synth.app/Contents/MacOS/Synth
+    test "$(plutil -extract CFBundlePackageType raw synth/Synth.app/Contents/Info.plist)" = APPL
+    test "$(plutil -extract AudioComponents.0.type raw synth/Synth.component/Contents/Info.plist)" = aumu
+else
+    files+=(synth/Synth)
+    test -x synth/Synth
+fi
+for name in Gain Delay Synth; do
     dir=$(echo "$name" | tr '[:upper:]' '[:lower:]')
     files+=("$dir/$name.vst3")
     if [[ $(uname) == Darwin ]]; then

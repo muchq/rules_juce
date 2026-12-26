@@ -50,6 +50,38 @@ Provide a `createPluginFilter()` factory and include
 its own entry point and shares the processor. A second VST3 target, Trim,
 builds the same source with different metadata to test isolation.
 
+## Play the synth
+
+[Synth](examples/synth) uses eight sine voices with attack, decay, sustain
+and release envelopes. Hold a pad to play a note or select a MIDI input and
+audio output in the standalone app's audio settings. The Level control is
+automatable and saved with the processor state.
+
+```sh
+bazel test -c opt //examples/synth:synth_test
+bazel build -c opt //examples/synth:Synth_vst3 //examples/synth:Synth_standalone
+# Linux x86_64
+bazel-bin/examples/synth/Synth
+# macOS arm64
+bazel build -c opt //examples/synth:Synth_au
+app="$(mktemp -d)/Synth.app"
+cp -R bazel-bin/examples/synth/Synth.app "$app"
+chmod -R u+w "$app"
+codesign --force --sign - "$app"
+open "$app"
+```
+
+In [the build declaration](examples/synth/BUILD.bazel), `is_synth = True`
+sets the VST3 category to `Instrument|Synth` and the AU type to `aumu`.
+Set `midi_input = True` to receive notes. Use
+`formats = ["vst3", "au", "standalone"]` to add a `<name>_standalone` target.
+The default remains `["vst3", "au"]`. The standalone wrapper links JUCE's audio
+device manager and MIDI routing to the same processor as the plug-ins.
+
+CI presses and releases the pads, checks for stuck notes on editor close,
+and starts the packaged app for five seconds. Physical audio and MIDI devices
+require a separate local check.
+
 ## Embed assets in a plug-in
 
 [Delay](examples/delay) is a mono/stereo eighth-note delay with an automatable
@@ -117,12 +149,13 @@ the copy with Bazelisk.
 
 ```sh
 bazel test -c opt //:polarity_test
-bazel build -c opt //:Polarity_vst3
+bazel build -c opt //:Polarity_vst3 //:Polarity_standalone
 # On macOS only
 bazel build -c opt //:Polarity_au
 ```
 
 The bundles are `bazel-bin/Polarity.vst3` and `bazel-bin/Polarity.component`.
+The standalone output is `bazel-bin/Polarity` on Linux or `bazel-bin/Polarity.app` on macOS.
 To add the rules to an existing project, put the following in `MODULE.bazel`.
 
 ```starlark
@@ -131,11 +164,11 @@ bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_juce", version = "0.0.0")
 
 # rules_juce is not published in the Bazel Central Registry yet.
-REVISION = "85b0aeb24573ecb14dbbb3e05b175d4874eec36c"
+REVISION = "aaf2474ccb0de1708f46efec38902f8103ca39ca"
 
 archive_override(
     module_name = "rules_juce",
-    integrity = "sha256-GaISEyY8zZt3e9tm4vkofTlQ3WfWFKN0AKGbLvPIc4w=",
+    integrity = "sha256-jr+qjL9kI6NKXxSwoi8Ye7LA1DINx4QjHPFfSRXNrpo=",
     strip_prefix = "rules_juce-" + REVISION,
     urls = ["https://github.com/muchq/rules_juce/archive/" + REVISION + ".tar.gz"],
 )
@@ -174,7 +207,8 @@ headers in the SDK without linking private frameworks.
 
 - Linux uses the pinned Zig/Clang toolchain, libc++ and glibc ABI, with
   [checksummed Debian 13 headers and link libraries](juce/linux.bzl).
-  Hosts need the normal X11, FreeType and Fontconfig runtimes. No local
+  Hosts need the normal X11, FreeType and Fontconfig runtimes. Standalone apps
+  also need ALSA (`libasound.so.2`). No local
   JUCE checkout, Projucer, CMake or system development packages are needed.
 - macOS CI selects Xcode 26.6 (17F113) and SDK 26.5, and builds bundles that
   need macOS 26 or later. The Xcode and SDK remain external platform inputs.
@@ -184,7 +218,6 @@ headers in the SDK without linking private frameworks.
   runners validate copies with pluginval at strictness 5 and macOS auval.
   The required build jobs also compare independent builds before signing.
   Cross-worker remote cache reuse remains open.
-- The examples cover VST3 and AUv2. Standalone apps remain on the roadmap.
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
@@ -202,7 +235,8 @@ On Linux the rebuild runs without networking in a Debian container with
 runtime libraries and no host headers or pkg-config. On macOS the Darwin
 sandbox blocks reads from `/opt/homebrew` and `/usr/local` during build
 actions. Xcode and the SDK are still host inputs. A diff reports any change
-in bundle paths, modes, SHA-256 hashes or symlink targets. Archive timestamps
+in bundle paths, modes, SHA-256 hashes or symlink targets. Linux also
+compares the standalone executable byte for byte. Archive timestamps
 and signatures added by host validation are outside this comparison.
 
 ## Required checks

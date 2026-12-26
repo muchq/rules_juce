@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # For use only on disposable CI runners. AU validation requires registration.
 set -euo pipefail
+smoke="$PWD/ci/launch.py"
 archive="$PWD/plugins.tar"
 cd "$(mktemp -d)"
 tar xf "$archive"
@@ -12,10 +13,14 @@ if [[ $(uname) == Darwin ]]; then
     ditto -xk pluginval.zip .
     validator=./pluginval.app/Contents/MacOS/pluginval
     ./delay/editor_smoke
+    ./synth/editor_smoke
+    chmod -R u+w synth/Synth.app
+    codesign --force --sign - synth/Synth.app
+    python3 "$smoke" ./synth/Synth.app/Contents/MacOS/Synth
     components="$HOME/Library/Audio/Plug-Ins/Components"
     mkdir -p "$components"
-    validate_effect() {
-        local path=$1 code=$2
+    validate_plugin() {
+        local path=$1 code=$2 type=${3:-aufx} group=${4:-Effects}
         # Sign only the extracted, disposable copies.
         chmod -R u+w "$path.vst3" "$path.component"
         codesign --force --sign - "$path.vst3"
@@ -25,20 +30,23 @@ if [[ $(uname) == Darwin ]]; then
         cp -R "$path.component" "$components/"
         # Allow the system registrar to discover the new component.
         for attempt in {1..12}; do
-            if auval -a | grep -E "aufx +$code +MchQ"; then break; fi
+            if auval -a | grep -E "$type +$code +MchQ"; then break; fi
             sleep 2
         done
-        auval -v aufx "$code" MchQ
-        "$validator" --strictness-level 5 --validate "AudioUnit:Effects/aufx,$code,MchQ"
+        auval -v "$type" "$code" MchQ
+        "$validator" --strictness-level 5 --validate "AudioUnit:$group/$type,$code,MchQ"
     }
-    validate_effect gain/Gain Gain
-    validate_effect delay/Delay Dlay
+    validate_plugin gain/Gain Gain
+    validate_plugin delay/Delay Dlay
+    validate_plugin synth/Synth Sy01 aumu Synths
 else
     curl -fsSL --retry 3 "$base/pluginval_Linux.zip" -o pluginval.zip
     echo 'c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352  pluginval.zip' | sha256sum -c -
     unzip -q pluginval.zip
     xvfb-run -a ./delay/editor_smoke
-    for plugin in gain/Gain.vst3 delay/Delay.vst3; do
+    xvfb-run -a ./synth/editor_smoke
+    xvfb-run -a python3 "$smoke" ./synth/Synth
+    for plugin in gain/Gain.vst3 delay/Delay.vst3 synth/Synth.vst3; do
         xvfb-run -a ./pluginval --strictness-level 5 --validate "$PWD/$plugin"
     done
 fi

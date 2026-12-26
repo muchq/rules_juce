@@ -15,6 +15,11 @@ juce_plugin(
     srcs = ["polarity.cpp"],
     hdrs = ["polarity.h"],
     bundle_id = "com.muchq.polarity",
+    formats = [
+        "vst3",
+        "au",
+        "standalone",
+    ],
     manufacturer = "MuchQ",
     manufacturer_code = "MchQ",
     plugin_code = "Plty",
