@@ -294,8 +294,10 @@ headers in the SDK without linking private frameworks.
 For standalone builds, also include `CoreAudioKit` and `DiscRecording` in
 `osx.frameworks`. The linked MoonBase list omits both. JUCE's
 [`juce_audio_utils` module](https://github.com/juce-framework/JUCE/blob/9.0.7/modules/juce_audio_utils/juce_audio_utils.h#L55)
-declares both frameworks on macOS. Build `//examples/synth:Synth_standalone`
-to check that the reduced SDK covers the standalone wrapper.
+declares both frameworks on macOS. To verify the reduced SDK, include
+`"standalone"` in your plug-in's `formats` and build its `<name>_standalone`
+target. For example, run `bazel build -c opt //:Polarity_standalone` from
+the [Polarity module](examples/consumer).
 
 ## Build boundaries
 
