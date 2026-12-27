@@ -45,6 +45,10 @@ if [[ -n ${REBUILD_ROOT:-} ]]; then
     fi
     exit 0
 fi
+if [[ $(uname) == Linux ]]; then
+    python3 ci/check_linux_formats.py bazel "${startup[@]}" build "${flags[@]}" --nofetch
+fi
+
 # The consumer is a separate Bzlmod root. Exercise the documented archive
 # first, then run the same test against this checkout to catch API regressions.
 (
