@@ -199,9 +199,9 @@ def juce_plugin(
             fail("Unknown plug-in format " + fmt)
         target = name + "_" + fmt
         sources = [Label("@juce//:" + fmt + "_sources")]
-        compatible = select({
+        compatible = [_MAC] if fmt == "au" else select({
             _MAC: [],
-            _LINUX: ["@platforms//:incompatible"] if fmt == "au" else ["@platforms//cpu:x86_64"],
+            _LINUX: ["@platforms//cpu:x86_64"],
             "//conditions:default": ["@platforms//:incompatible"],
         })
         if fmt == "standalone":

@@ -22,10 +22,65 @@ bazel build -c opt //examples/gain:Gain_au
 | Linux x86_64 | `Gain.vst3/Contents/x86_64-linux/Gain.so` |
 | macOS arm64 | `Gain.vst3/Contents/MacOS/Gain` and `Gain.component/Contents/MacOS/Gain` |
 
-Copy the whole bundle to a host search path for local testing. The build never
-installs or registers plug-ins. On macOS, make the copy writable and sign
-it before loading it locally. For example, run `chmod -R u+w /path/to/Gain.component`
-and then `codesign --force --sign - /path/to/Gain.component`.
+### Install Gain for local testing
+
+Close the host first. These commands copy whole bundles into your user
+account and stop if a destination already exists. Move any previous Gain
+bundle aside before reinstalling. Bazel leaves its outputs unsigned.
+
+**Linux x86_64**
+
+```sh
+(
+  set -e
+  dest="$HOME/.vst3/Gain.vst3"
+  mkdir -p "$HOME/.vst3"
+  test ! -e "$dest" && test ! -L "$dest" || exit 1
+  cp -R bazel-bin/examples/gain/Gain.vst3 "$dest"
+  chmod -R u+w "$dest"
+)
+```
+
+Rescan VST3 plug-ins in your host. If Gain is missing, check that the host
+scans `~/.vst3`, then run `ldd ~/.vst3/Gain.vst3/Contents/x86_64-linux/Gain.so`
+and look for missing runtime libraries. Run
+`bazel test -c opt //examples/gain:bundle_test` to check the built bundle
+independently of the host.
+
+A wildcard build such as `bazel build //examples/gain:all` skips Apple-only
+targets on Linux. If you request `//examples/gain:Gain_au` explicitly, Bazel
+reports an unsatisfied macOS constraint (`@platforms//os:osx`). Use
+`//examples/gain:Gain_vst3` on Linux or build the AU on macOS.
+
+**macOS arm64**
+
+Build both targets above. Ad hoc sign temporary copies before installing
+them so the Audio Unit registrar discovers a signed component.
+
+```sh
+(
+  set -e
+  root="$HOME/Library/Audio/Plug-Ins"
+  mkdir -p "$root/VST3" "$root/Components"
+  test ! -e "$root/VST3/Gain.vst3" && test ! -L "$root/VST3/Gain.vst3" || exit 1
+  test ! -e "$root/Components/Gain.component" && test ! -L "$root/Components/Gain.component" || exit 1
+  stage="$(mktemp -d)"
+  for bundle in Gain.vst3 Gain.component; do
+    cp -R "bazel-bin/examples/gain/$bundle" "$stage/"
+    chmod -R u+w "$stage/$bundle"
+    codesign --force --sign - "$stage/$bundle"
+  done
+  mv "$stage/Gain.vst3" "$root/VST3/"
+  mv "$stage/Gain.component" "$root/Components/"
+  rmdir "$stage"
+)
+```
+
+Allow a few seconds for registration, then run `auval -v aufx Gain MchQ`.
+If the component is missing, check `auval -a | grep MchQ` and restart the
+host. For VST3 discovery failures, verify the copy with
+`codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/VST3/Gain.vst3"`
+and rescan in a native arm64 host. Ad hoc signing is for local testing only.
 
 ## Declare a plug-in in this repository
 
@@ -180,8 +235,17 @@ setup, copy the Zig registration from [MODULE.bazel](examples/consumer/MODULE.ba
 and the build flags from [.bazelrc](examples/consumer/.bazelrc). Native macOS
 CI uses Xcode.
 
-In your [BUILD.bazel](examples/consumer/BUILD.bazel), load the macro with
-`load("@rules_juce//juce:defs.bzl", "juce_plugin")`. A `cc_library` can depend
+For a minimal external `BUILD.bazel`, use the [Gain declaration](#declare-a-plug-in-in-this-repository)
+and [gain.cpp](examples/gain/gain.cpp) with this load statement in place of the local one.
+
+```starlark
+load("@rules_juce//juce:defs.bzl", "juce_plugin")
+```
+
+From that module's root, run `bazel build -c opt //:Gain_vst3` or, on macOS,
+`bazel build -c opt //:Gain_au`. The bundles appear directly in `bazel-bin/`.
+
+As shown in [Polarity's BUILD.bazel](examples/consumer/BUILD.bazel), a `cc_library` can depend
 on `@rules_juce//juce:processors` to use JUCE types without any plug-in-specific
 defines. Pass the library to `juce_plugin` via `deps`. Put public processor
 headers in `hdrs` so tests depending on `:Polarity_processor` can include them
@@ -226,6 +290,14 @@ and the frameworks needed by transitive headers. See [MoonBase's framework list]
 If headers are missing, check that the SDK includes `FontServices` for
 `ApplicationServices` symlinks and `PrintCore` for CUPS headers. Include the
 headers in the SDK without linking private frameworks.
+
+For standalone builds, also include `CoreAudioKit` and `DiscRecording` in
+`osx.frameworks`. The linked MoonBase list omits both. JUCE's
+[`juce_audio_utils` module](https://github.com/juce-framework/JUCE/blob/9.0.7/modules/juce_audio_utils/juce_audio_utils.h#L55)
+declares both frameworks on macOS. To verify the reduced SDK, include
+`"standalone"` in your plug-in's `formats` and build its `<name>_standalone`
+target. For example, run `bazel build -c opt //:Polarity_standalone` from
+the [Polarity module](examples/consumer).
 
 ## Build boundaries
 
