@@ -11,6 +11,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$work/source" "$work/cache"
 git archive HEAD | tar -x -C "$work/source"
+output_base=$(bazel --nosystem_rc --nohome_rc info output_base)
 cache=$(bazel --nosystem_rc --nohome_rc info repository_cache)
 cp -R "$cache/content_addressable" "$work/cache/"
 
@@ -48,10 +49,12 @@ fi
 ORIGINAL_README="$original/README.md" "$work/source/bazel-bin/ci/isolation/probe" --control
 
 cmp MODULE.bazel.lock "$work/source/MODULE.bazel.lock"
-if [[ $(uname) == Linux ]]; then
-    test -x "$work/source/bazel-bin/examples/synth/Synth"
-    cmp bazel-bin/examples/synth/Synth "$work/source/bazel-bin/examples/synth/Synth"
-fi
 for example in gain delay synth; do
-    python3 ci/compare_bundles.py "bazel-bin/examples/$example" "$work/source/bazel-bin/examples/$example"
+    checks=(--reject-path "$original" --reject-path "$output_base" --reject-path "$work")
+    if [[ $example == synth && $(uname) == Linux ]]; then
+        test -x "$work/source/bazel-bin/examples/synth/Synth"
+        checks+=(--standalone Synth)
+    fi
+    python3 ci/compare_bundles.py "bazel-bin/examples/$example" \
+        "$work/source/bazel-bin/examples/$example" "${checks[@]}"
 done

@@ -67,12 +67,31 @@ objc_library(
     deps = [":headers"],
 )
 
+# JUCE parses these macros in Time::getCompilationDate(). Limit the fixed
+# values to this one translation unit, including with consumer toolchains.
+COMPILATION_TIME = "modules/juce_core/juce_core_CompilationTime.cpp"
+
+cc_library(
+    name = "compilation_time",
+    srcs = [COMPILATION_TIME],
+    copts = [
+        "-fvisibility=hidden",
+        "-Wno-builtin-macro-redefined",
+        "-U__DATE__",
+        "-U__TIME__",
+        "'-D__DATE__=\"Jan  1 2000\"'",
+        "'-D__TIME__=\"12:00:00\"'",
+    ],
+    visibility = ["//visibility:private"],
+)
+
 cc_library(
     name = "processors",
     srcs = glob(
         ["modules/" + m + "/*.c" for m in MODULES] +
         ["modules/{0}/{0}_*.cpp".format(m) for m in MODULES],
         allow_empty = True,
+        exclude = [COMPILATION_TIME],
     ) + select({
         MAC: [],
         "//conditions:default": ["modules/{0}/{0}.cpp".format(m) for m in MODULES],
@@ -86,7 +105,10 @@ cc_library(
             "-lrt",
         ],
     }),
-    deps = [":headers"] + select({
+    deps = [
+        ":compilation_time",
+        ":headers",
+    ] + select({
         MAC: [":apple_modules"],
         "//conditions:default": [],
     }),

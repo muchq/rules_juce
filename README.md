@@ -318,6 +318,37 @@ the [Polarity module](examples/consumer).
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
 
+### Unsigned build inputs
+
+The following actions run without a shell. The [analysis tests](tests/actions.bzl)
+inspect the tools, arguments, declared files and fixed environment on example targets.
+
+| Action | Inputs | Outputs |
+| --- | --- | --- |
+| Resource declarations | Namespace and asset basenames, sorted by basename | C++ header written by Bazel |
+| `JuceBinaryData` | Exec-platform `embed` tool, asset files, symbols, header name and namespace | C++ source with embedded bytes |
+| Apple metadata | Inline plist template and plug-in attributes in [defs.bzl](juce/defs.bzl) | Plist written by Bazel |
+| `JuceBundle` | Exec-platform `bundle` tool, linked binary, bundle layout and Apple plist where applicable | One directory containing the finished unsigned bundle |
+
+The generated plug-in and standalone links disable Bazel stamping. JUCE's
+`Time::getCompilationDate()` reports local noon on January 1, 2000. This
+fixed value keeps the date parseable across toolchains. Only JUCE's
+`juce_core_CompilationTime.cpp` receives the macro overrides. Consumer
+sources that embed their own dates or absolute paths can still make a
+build depend on the machine or the clock.
+
+#### Why keep the current macOS packager?
+
+[`rules_apple` 5.5.0's `macos_bundle`](https://github.com/bazelbuild/rules_apple/blob/5.5.0/doc/rules-macos.md#macos_bundle)
+supports custom extensions, plist merging and resources. Its
+[implementation](https://github.com/bazelbuild/rules_apple/blob/5.5.0/apple/internal/macos_rules.bzl#L581-L604)
+links a loadable bundle from dependencies and manages an archive and
+[signing options](https://github.com/bazelbuild/rules_apple/blob/5.5.0/apple/internal/macos_rules.bzl#L724-L744).
+Adopting it would change the wrapper link and require checking the output
+layout and signing behavior again. Keep the existing shared staging tool
+for the current single-binary bundles. Revisit this choice if the examples
+need embedded frameworks, asset catalogs or Apple-specific resource processing.
+
 ### Reproduce the CI comparison
 
 From a clean checkout run `bash ci/build.sh`, then `bash ci/reproduce.sh`.
@@ -342,10 +373,12 @@ operations must fail inside the rebuild and succeed on the host. On macOS
 the test also runs under the repository setup profile. The probe requires
 the CI setup and is excluded from ordinary `bazel test //...` runs.
 
-A diff reports any change
-in bundle paths, modes, SHA-256 hashes or symlink targets. Linux also
-compares the standalone executable byte for byte. Archive timestamps
-and signatures added by host validation are outside this comparison.
+The isolated build enables `--stamp` to exercise the rules' stamping policy.
+CI compares bundle paths, modes, SHA-256 hashes and symlink targets, plus
+the Linux standalone executable. It also rejects literal checkout, Bazel
+output base and rebuild directory paths in file contents and symlink targets.
+Filesystem modification times, archive timestamps and signatures added
+by host validation are outside this comparison.
 
 ### Cross-worker remote cache test
 

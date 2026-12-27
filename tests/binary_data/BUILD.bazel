@@ -1,11 +1,14 @@
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("//juce:defs.bzl", "juce_binary_data")
+load("//tests:actions.bzl", "asset_action_test")
 
 juce_binary_data(
     name = "Fixtures",
+    # Deliberately reverse the input order to test canonical generation.
+    # buildifier: leave-alone
     srcs = [
-        "all-bytes.bin",
         "empty.dat",
+        "all-bytes.bin",
     ],
 )
 
@@ -14,4 +17,9 @@ cc_test(
     size = "small",
     srcs = ["bytes_test.cpp"],
     deps = [":Fixtures"],
+)
+
+asset_action_test(
+    name = "asset_action_test",
+    target_under_test = ":Fixtures_generate",
 )
