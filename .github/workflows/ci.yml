@@ -35,6 +35,17 @@ jobs:
         run: bash ci/cache.sh publish "$RUNNER_TEMP/cache.tar"
       - name: Rebuild in isolation and compare unsigned bundles
         run: bash ci/reproduce.sh
+      - name: Rehearse macOS distribution with ad hoc signatures
+        if: runner.os == 'macOS'
+        run: |
+          python3 tools/macos_release.py --ad-hoc --audio-input --output "$RUNNER_TEMP/Synth.dmg" \
+            bazel-bin/examples/synth/Synth.{vst3,component,app}
+          mountpoint="$(mktemp -d)"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$RUNNER_TEMP/Synth.dmg"
+          trap 'hdiutil detach "$mountpoint"' EXIT
+          for bundle in "$mountpoint"/Synth.{vst3,component,app}; do
+            codesign --verify --strict --verbose=2 "$bundle"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugins-${{ matrix.os }}
