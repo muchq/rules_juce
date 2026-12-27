@@ -33,6 +33,10 @@ else
 fi
 
 cmp MODULE.bazel.lock "$work/source/MODULE.bazel.lock"
-for example in gain delay; do
+if [[ $(uname) == Linux ]]; then
+    test -x "$work/source/bazel-bin/examples/synth/Synth"
+    cmp bazel-bin/examples/synth/Synth "$work/source/bazel-bin/examples/synth/Synth"
+fi
+for example in gain delay synth; do
     python3 ci/compare_bundles.py "bazel-bin/examples/$example" "$work/source/bazel-bin/examples/$example"
 done

@@ -1,0 +1,44 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//juce:defs.bzl", "juce_plugin")
+
+juce_plugin(
+    name = "Synth",
+    srcs = ["synth.cpp"],
+    bundle_id = "com.muchq.synth",
+    formats = [
+        "vst3",
+        "au",
+        "standalone",
+    ],
+    is_synth = True,
+    manufacturer = "MuchQ",
+    manufacturer_code = "MchQ",
+    midi_input = True,
+    plugin_code = "Sy01",
+)
+
+cc_test(
+    name = "synth_test",
+    size = "small",
+    srcs = ["synth_test.cpp"],
+    linkstatic = True,
+    deps = [":Synth_processor"],
+)
+
+cc_binary(
+    name = "editor_smoke",
+    srcs = ["editor_smoke.cpp"],
+    linkstatic = True,
+    deps = [":Synth_processor"],
+)
+
+# Query the VST3 factory on Linux. macOS also verifies the AU type with auval.
+cc_binary(
+    name = "check_category",
+    srcs = ["check_category.cpp"],
+    linkopts = ["-ldl"],
+    linkstatic = True,
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = ["@juce//:headers"],
+)

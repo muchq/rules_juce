@@ -23,7 +23,6 @@ cc_library(
     name = "headers",
     defines = ["JUCE_MODULE_AVAILABLE_" + m + "=1" for m in MODULES] + [
         "JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1",
-        "JUCE_STANDALONE_APPLICATION=0",
         "JUCE_USE_CURL=0",
         "JUCE_WEB_BROWSER=0",
         "JUCE_VST3_CAN_REPLACE_VST2=0",
@@ -107,4 +106,53 @@ filegroup(
         "modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm",
         "modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm",
     ],
+)
+
+# Only the standalone host needs device I/O. Keep ALSA and CoreAudioKit out
+# of the shared processor, plug-in wrappers and headless tests.
+HOST_MODULES = [
+    "juce_audio_devices",
+    "juce_audio_formats",
+    "juce_audio_utils",
+]
+
+cc_library(
+    name = "host_headers",
+    defines = ["JUCE_MODULE_AVAILABLE_" + m + "=1" for m in HOST_MODULES] + [
+        "JUCE_USE_FLAC=0",
+        "JUCE_USE_OGGVORBIS=0",
+        "JUCE_USE_OPUS=0",
+    ],
+    textual_hdrs = glob(["modules/" + m + "/**" for m in HOST_MODULES]),
+    deps = [":processors"] + select({
+        "@platforms//os:linux": ["@juce_linux//:alsa"],
+        "//conditions:default": [],
+    }),
+)
+
+objc_library(
+    name = "apple_host",
+    copts = ["-std=c++17"],
+    non_arc_srcs = ["modules/{0}/{0}.mm".format(m) for m in HOST_MODULES],
+    sdk_frameworks = ["CoreAudioKit"],
+    target_compatible_with = [MAC],
+    deps = [":host_headers"],
+)
+
+cc_library(
+    name = "standalone",
+    srcs = select({
+        MAC: [],
+        "//conditions:default": ["modules/{0}/{0}.cpp".format(m) for m in HOST_MODULES],
+    }),
+    linkstatic = True,
+    deps = [":host_headers"] + select({
+        MAC: [":apple_host"],
+        "//conditions:default": [],
+    }),
+)
+
+filegroup(
+    name = "standalone_sources",
+    srcs = ["modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp"],
 )
