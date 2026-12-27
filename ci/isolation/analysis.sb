@@ -1,0 +1,9 @@
+;; Bazel's Darwin action sandbox does not cover repository rules during analysis.
+(version 1)
+(allow default)
+(deny network*)
+(allow network-inbound (local ip "localhost:*"))
+(allow network* (remote ip "localhost:*"))
+(allow network* (remote unix-socket))
+(deny file-read* (subpath (param "ORIGINAL_CHECKOUT"))
+                 (subpath "/opt/homebrew") (subpath "/usr/local"))

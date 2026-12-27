@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+analysis=(bazel)
+test_flags=(--nofetch)
+targets=(//... //examples/synth:Synth_standalone)
 startup=(--nosystem_rc --nohome_rc)
 flags=(-c opt --lockfile_mode=error --jobs=3 --disk_cache= --remote_cache=
        --repo_contents_cache= --sandbox_default_allow_network=false)
@@ -20,23 +23,39 @@ esac
 # Rebuild from a fresh output base with only the prefetched download cache.
 if [[ -n ${REBUILD_ROOT:-} ]]; then
     startup+=(--batch --output_base="$REBUILD_ROOT/output")
-    flags+=(--repository_cache="$REBUILD_ROOT/cache" --repository_disable_download)
+    targets+=(//ci/isolation:probe)
+    flags+=(--repository_cache="$REBUILD_ROOT/cache" --repository_disable_download
+            --nocache_test_results --test_env=ORIGINAL_README="$ORIGINAL_CHECKOUT/README.md")
     if [[ $(uname) == Darwin ]]; then
-        flags+=(--spawn_strategy=darwin-sandbox --sandbox_block_path=/opt/homebrew
-                --sandbox_block_path=/usr/local --repo_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin
+        # Cover repository helpers as well as the later sandboxed actions.
+        # Use separate profiles so Bazel never has to nest sandbox-exec.
+        profile=(/usr/bin/sandbox-exec -D "ORIGINAL_CHECKOUT=$ORIGINAL_CHECKOUT"
+                 -f ci/isolation/analysis.sb)
+        analysis=("${profile[@]}" "$REBUILD_ROOT/bazel")
+        # Bazel cannot register darwin-sandbox inside the analysis profile,
+        # even with --nobuild. Require that strategy only when actions run.
+        test_flags+=(--spawn_strategy=darwin-sandbox --sandbox_block_path="$ORIGINAL_CHECKOUT"
+                     --sandbox_block_path=/opt/homebrew --sandbox_block_path=/usr/local)
+        flags+=(--repo_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin
                 --action_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin)
     fi
 fi
 
 build_and_test() {
-    bazel "${startup[@]}" build "${flags[@]}" --nobuild "$@"
-    bazel "${startup[@]}" test "${flags[@]}" --nofetch "$@"
+    "${analysis[@]}" "${startup[@]}" build "${flags[@]}" --nobuild "$@"
+    bazel "${startup[@]}" test "${flags[@]}" "${test_flags[@]}" "$@"
 }
 
-build_and_test //... //examples/synth:Synth_standalone
+build_and_test "${targets[@]}"
 
 # Only the native build needs to inspect and archive the outputs for validation.
-if [[ -n ${REBUILD_ROOT:-} ]]; then exit 0; fi
+if [[ -n ${REBUILD_ROOT:-} ]]; then
+    if [[ $(uname) == Darwin ]]; then
+        # Check the repository profile independently of Bazel's action sandbox.
+        ORIGINAL_README="$ORIGINAL_CHECKOUT/README.md" "${profile[@]}" bazel-bin/ci/isolation/probe
+    fi
+    exit 0
+fi
 # The consumer is a separate Bzlmod root. Exercise the documented archive
 # first, then run the same test against this checkout to catch API regressions.
 (

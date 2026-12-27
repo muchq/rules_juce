@@ -231,10 +231,22 @@ The second script extracts `HEAD` to a new path, uses a fresh Bazel output
 base and copies only cached downloads. It rebuilds and reruns the processor
 tests with repository downloads disabled.
 
-On Linux the rebuild runs without networking in a Debian container with
-runtime libraries and no host headers or pkg-config. On macOS the Darwin
-sandbox blocks reads from `/opt/homebrew` and `/usr/local` during build
-actions. Xcode and the SDK are still host inputs. A diff reports any change
+Both rebuilds use a checksummed Bazel binary and rerun the tests without
+cached results. Linux runs in a Debian container with networking disabled,
+runtime libraries and no host development headers or pkg-config. macOS
+starts with an empty home and a minimal environment. A sandbox profile
+restricts repository setup, then Bazel's Darwin sandbox restricts build and
+test actions with fetching disabled. Both block external network access,
+the original checkout, `/opt/homebrew` and `/usr/local`. Xcode, the SDK
+and system tools remain host inputs.
+
+The [isolation test](ci/isolation/probe.cpp) tries to open the original
+README and select an external UDP route without sending any packets. Both
+operations must fail inside the rebuild and succeed on the host. On macOS
+the test also runs under the repository setup profile. The probe requires
+the CI setup and is excluded from ordinary `bazel test //...` runs.
+
+A diff reports any change
 in bundle paths, modes, SHA-256 hashes or symlink targets. Linux also
 compares the standalone executable byte for byte. Archive timestamps
 and signatures added by host validation are outside this comparison.
