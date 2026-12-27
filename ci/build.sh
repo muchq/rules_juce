@@ -4,21 +4,7 @@ set -euo pipefail
 analysis=(bazel)
 test_flags=(--nofetch)
 targets=(//... //examples/synth:Synth_standalone)
-startup=(--nosystem_rc --nohome_rc)
-flags=(-c opt --lockfile_mode=error --jobs=3 --disk_cache= --remote_cache=
-       --repo_contents_cache= --sandbox_default_allow_network=false)
-
-case "$(uname -s)-$(uname -m)" in
-    Darwin-arm64)
-        export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
-        xcodebuild -version | grep -Fx 'Build version 17F113'
-        test "$(xcrun --sdk macosx --show-sdk-version)" = 26.5
-        flags+=(--xcode_version=26.6 --macos_sdk_version=26.5
-                --action_env=JUCE_APPLE_SDK=17F113-26.5 --macos_minimum_os=26.0)
-        ;;
-    Linux-x86_64) ;;
-    *) echo "Unsupported CI platform" >&2; exit 1 ;;
-esac
+source ci/platform.sh
 
 # Rebuild from a fresh output base with only the prefetched download cache.
 if [[ -n ${REBUILD_ROOT:-} ]]; then
@@ -39,6 +25,9 @@ if [[ -n ${REBUILD_ROOT:-} ]]; then
         flags+=(--repo_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin
                 --action_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin)
     fi
+elif [[ -n ${CI_CACHE_URL:-} ]]; then
+    # Only the native root build writes to this run's initially empty cache.
+    flags+=(--remote_cache="$CI_CACHE_URL" --noremote_accept_cached --noremote_cache_async)
 fi
 
 build_and_test() {
@@ -63,7 +52,7 @@ fi
     cd examples/consumer
     targets=(//:polarity_test //:Polarity_vst3 //:Polarity_standalone)
     if [[ $(uname) == Darwin ]]; then targets+=(//:Polarity_au); fi
-    flags+=(--nocache_test_results)
+    flags+=(--nocache_test_results --remote_cache=)
     echo "Testing the pinned rules_juce archive"
     build_and_test "${targets[@]}"
     echo "Testing the rules_juce checkout"
