@@ -44,17 +44,13 @@ cc_test(
 cc_test(
     name = "bundle_test",
     size = "small",
-    srcs = ["//examples/synth:check_category.cpp"],
-    args = [
-        "$(rootpath :Gain_vst3)/Contents/x86_64-linux/Gain.so",
-        "Fx",
-    ],
+    srcs = ["bundle_test.cpp"],
+    args = ["$(rootpath :Gain_vst3)/Contents/x86_64-linux/Gain.so"],
     data = [":Gain_vst3"],
-    linkopts = ["-ldl"],
     linkstatic = True,
     target_compatible_with = [
         "@platforms//os:linux",
         "@platforms//cpu:x86_64",
     ],
-    deps = ["@juce//:headers"],
+    deps = ["//examples:vst3_host"],
 )
