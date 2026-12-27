@@ -1,0 +1,10 @@
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+# Requires the original checkout path and the isolated CI runner.
+cc_test(
+    name = "probe",
+    size = "small",
+    srcs = ["probe.cpp"],
+    linkstatic = True,
+    tags = ["manual"],
+)
