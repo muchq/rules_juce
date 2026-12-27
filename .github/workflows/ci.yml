@@ -96,3 +96,14 @@ jobs:
       - name: Verify cache hits and toolchain invalidation on a fresh worker
         working-directory: cache-source
         run: bash ci/cache.sh verify "$RUNNER_TEMP/cache.tar" "$GITHUB_WORKSPACE/plugins.tar"
+      - name: Load and unload Gain under ASan and UBSan
+        if: runner.os == 'Linux'
+        working-directory: cache-source
+        run: |
+          sudo apt-get install -y clang-18 libclang-rt-18-dev
+          bazel --nosystem_rc --nohome_rc test --lockfile_mode=error --jobs=3 \
+            --config=sanitize --repo_env=CC=clang-18 //examples/gain:bundle_test
+          # Guard against accidentally testing an uninstrumented wrapper.
+          nm -D --undefined-only bazel-bin/examples/gain/Gain.vst3/Contents/x86_64-linux/Gain.so > imports.txt
+          grep -q '__asan_' imports.txt
+          grep -q '__ubsan_' imports.txt

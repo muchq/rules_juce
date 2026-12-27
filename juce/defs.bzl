@@ -247,7 +247,10 @@ def juce_plugin(
             srcs = select({_MAC: [], "//conditions:default": sources + [Label("//juce:linux_finalize.cpp")]}),
             additional_linker_inputs = select({_LINUX: [export_map], "//conditions:default": []}),
             linkopts = select({
-                _LINUX: ["-Wl,--version-script=$(execpath %s)" % export_map, "-Wl,-z,defs", "-Wl,--strip-debug"],
+                _LINUX: ["-Wl,--version-script=$(execpath %s)" % export_map, "-Wl,--strip-debug"],
+                "//conditions:default": [],
+            }) + select({
+                Label("//juce:linux_strict_link"): ["-Wl,-z,defs"],
                 "//conditions:default": [],
             }),
             copts = ["-fvisibility=hidden", "-D" + flag],

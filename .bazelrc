@@ -1,3 +1,13 @@
 build --incompatible_strict_action_env
 build --cxxopt=-std=c++17
 test --test_output=errors
+
+# Linux diagnostic build only. The test host provides both sanitizer runtimes.
+build:sanitize --extra_toolchains=@local_config_cc_toolchains//:all
+build:sanitize --//juce:host_sanitizer_runtime
+build:sanitize --copt=-fsanitize=address,undefined
+build:sanitize --copt=-fno-sanitize-recover=all
+build:sanitize --copt=-fno-omit-frame-pointer
+build:sanitize --linkopt=-fsanitize=address,undefined
+# Bazel invokes clang for links. Include the C++ UBSan runtime for vptr checks.
+build:sanitize --linkopt=--driver-mode=g++
