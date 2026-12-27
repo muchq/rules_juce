@@ -96,7 +96,7 @@ jobs:
       - name: Verify cache hits and toolchain invalidation on a fresh worker
         working-directory: cache-source
         run: bash ci/cache.sh verify "$RUNNER_TEMP/cache.tar" "$GITHUB_WORKSPACE/plugins.tar"
-      - name: Load and unload Gain under ASan and UBSan
+      - name: Process audio through the Gain VST3 under ASan and UBSan
         if: runner.os == 'Linux'
         working-directory: cache-source
         run: |

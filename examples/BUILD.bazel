@@ -1,0 +1,10 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "vst3_host",
+    hdrs = ["vst3_host.h"],
+    linkopts = ["-ldl"],
+    target_compatible_with = ["@platforms//os:linux"],
+    visibility = ["//examples:__subpackages__"],
+    deps = ["@juce//:headers"],
+)

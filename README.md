@@ -212,8 +212,11 @@ bazel test --config=sanitize --repo_env=CC=clang-18 //examples/gain:bundle_test
 ```
 
 This configuration uses local Clang for ASan and UBSan. The test opens the
-packaged Gain module, checks its factory category, releases the factory,
-calls `ModuleExit` and verifies that `dlclose` unloaded the module.
+packaged Gain module, checks its factory category and creates a VST3
+component. It verifies stereo output at unity, sends a half-gain automation
+point and checks that the gain persists into a shorter block. It then stops
+processing, releases the component and factory, calls `ModuleExit` and
+verifies that `dlclose` unloaded the module.
 
 ### Using a reduced macOS SDK
 

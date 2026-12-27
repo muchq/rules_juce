@@ -33,17 +33,11 @@ cc_binary(
     deps = [":Synth_processor"],
 )
 
-exports_files(
-    ["check_category.cpp"],
-    visibility = ["//examples/gain:__pkg__"],
-)
-
 # Query the VST3 factory on Linux. macOS also verifies the AU type with auval.
 cc_binary(
     name = "check_category",
     srcs = ["check_category.cpp"],
-    linkopts = ["-ldl"],
     linkstatic = True,
     target_compatible_with = ["@platforms//os:linux"],
-    deps = ["@juce//:headers"],
+    deps = ["//examples:vst3_host"],
 )
