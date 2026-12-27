@@ -217,7 +217,7 @@ headers in the SDK without linking private frameworks.
   sandboxed build with repository fetching disabled. Separate disposable
   runners validate copies with pluginval at strictness 5 and macOS auval.
   The required build jobs also compare independent builds before signing.
-  Cross-worker remote cache reuse remains open.
+  Each validation job also checks cache reuse on a fresh worker.
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
@@ -250,6 +250,26 @@ A diff reports any change
 in bundle paths, modes, SHA-256 hashes or symlink targets. Linux also
 compares the standalone executable byte for byte. Archive timestamps
 and signatures added by host validation are outside this comparison.
+
+### Cross-worker remote cache test
+
+The build job starts a checksummed [bazel-remote 2.6.4](https://github.com/buchgr/bazel-remote/releases/tag/v2.6.4)
+HTTP server on loopback with an empty store. The native root build uploads
+results. The independent offline rebuild keeps caching disabled. A one-day
+artifact transfers the store within the same workflow run and platform.
+No shared service credentials or persistent cache are needed.
+
+After host validation, the second worker checks out the sources and starts
+a new server from that snapshot. Bazel disables uploads and the local disk
+cache. [The log checker](ci/check_cache.py) requires remote hits for each
+example processor, format link and bundle action. CI compares the restored
+unsigned outputs with the originals, including the Linux standalone executable.
+
+Finally, the worker rebuilds Gain VST3 with a changed toolchain input.
+Linux selects Zig's glibc 2.31 target in place of 2.28. macOS changes the
+declared `JUCE_APPLE_SDK` identity to simulate an SDK upgrade with the same
+installed Xcode. The processor compile and VST3 link must both miss.
+Packaging can reuse a result when its input bytes are unchanged.
 
 ## Required checks
 
