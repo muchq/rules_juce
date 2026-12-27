@@ -332,9 +332,10 @@ inspect the tools, arguments, declared files and fixed environment on example ta
 
 The generated plug-in and standalone links disable Bazel stamping. JUCE's
 `Time::getCompilationDate()` reports local noon on January 1, 2000. This
-fixed value keeps the date parseable across toolchains. Only JUCE's
-`juce_core_CompilationTime.cpp` receives the macro overrides. Consumer
-sources that embed their own dates or absolute paths can still make a
+fixed value keeps the date parseable across toolchains. A generated source
+replaces JUCE 9.0.7's `juce_core_CompilationTime.cpp` and supplies its two
+date and time strings without changing compiler macros. Consumer sources
+that embed their own dates or absolute paths can still make a
 build depend on the machine or the clock.
 
 #### Why keep the current macOS packager?

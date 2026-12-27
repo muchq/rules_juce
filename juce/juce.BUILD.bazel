@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 
@@ -67,31 +68,29 @@ objc_library(
     deps = [":headers"],
 )
 
-# JUCE parses these macros in Time::getCompilationDate(). Limit the fixed
-# values to this one translation unit, including with consumer toolchains.
-COMPILATION_TIME = "modules/juce_core/juce_core_CompilationTime.cpp"
-
-cc_library(
+# JUCE 9.0.7 parses these strings in Time::getCompilationDate(). Toolchains
+# can redefine __DATE__ and __TIME__ after user flags, so replace just the
+# translation unit that supplies these two symbols.
+write_file(
     name = "compilation_time",
-    srcs = [COMPILATION_TIME],
-    copts = [
-        "-fvisibility=hidden",
-        "-Wno-builtin-macro-redefined",
-        "-U__DATE__",
-        "-U__TIME__",
-        "'-D__DATE__=\"Jan  1 2000\"'",
-        "'-D__TIME__=\"12:00:00\"'",
+    out = "compilation_time.cpp",
+    content = [
+        "namespace juce {",
+        'const char* juce_compilationDate = "Jan  1 2000";',
+        'const char* juce_compilationTime = "12:00:00";',
+        "}",
+        "",
     ],
     visibility = ["//visibility:private"],
 )
 
 cc_library(
     name = "processors",
-    srcs = glob(
+    srcs = [":compilation_time"] + glob(
         ["modules/" + m + "/*.c" for m in MODULES] +
         ["modules/{0}/{0}_*.cpp".format(m) for m in MODULES],
         allow_empty = True,
-        exclude = [COMPILATION_TIME],
+        exclude = ["modules/juce_core/juce_core_CompilationTime.cpp"],
     ) + select({
         MAC: [],
         "//conditions:default": ["modules/{0}/{0}.cpp".format(m) for m in MODULES],
@@ -105,10 +104,7 @@ cc_library(
             "-lrt",
         ],
     }),
-    deps = [
-        ":compilation_time",
-        ":headers",
-    ] + select({
+    deps = [":headers"] + select({
         MAC: [":apple_modules"],
         "//conditions:default": [],
     }),
