@@ -10,6 +10,8 @@ source ci/platform.sh
 if [[ -n ${REBUILD_ROOT:-} ]]; then
     startup+=(--batch --output_base="$REBUILD_ROOT/output")
     targets+=(//ci/isolation:probe)
+    # Plug-in links must ignore workspace status even when the caller enables stamping.
+    flags+=(--stamp)
     flags+=(--repository_cache="$REBUILD_ROOT/cache" --repository_disable_download
             --nocache_test_results --test_env=ORIGINAL_README="$ORIGINAL_CHECKOUT/README.md")
     if [[ $(uname) == Darwin ]]; then

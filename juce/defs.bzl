@@ -209,6 +209,7 @@ def juce_plugin(
             cc_binary(
                 name = name,
                 srcs = sources,
+                stamp = 0,
                 # ALSA is provided by the host at runtime. Its own glibc references
                 # can be newer than the Zig sysroot used to link our executable.
                 linkopts = select({_LINUX: ["-Wl,--strip-debug", "-Wl,--allow-shlib-undefined"], "//conditions:default": []}),
@@ -255,6 +256,7 @@ def juce_plugin(
             }),
             copts = ["-fvisibility=hidden", "-D" + flag],
             linkshared = True,
+            stamp = 0,
             linkstatic = True,
             deps = select({
                 _MAC: [":" + target + "_apple"],

@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 
@@ -67,12 +68,29 @@ objc_library(
     deps = [":headers"],
 )
 
+# JUCE 9.0.7 parses these strings in Time::getCompilationDate(). Toolchains
+# can redefine __DATE__ and __TIME__ after user flags, so replace just the
+# translation unit that supplies these two symbols.
+write_file(
+    name = "compilation_time",
+    out = "compilation_time.cpp",
+    content = [
+        "namespace juce {",
+        'const char* juce_compilationDate = "Jan  1 2000";',
+        'const char* juce_compilationTime = "12:00:00";',
+        "}",
+        "",
+    ],
+    visibility = ["//visibility:private"],
+)
+
 cc_library(
     name = "processors",
-    srcs = glob(
+    srcs = [":compilation_time"] + glob(
         ["modules/" + m + "/*.c" for m in MODULES] +
         ["modules/{0}/{0}_*.cpp".format(m) for m in MODULES],
         allow_empty = True,
+        exclude = ["modules/juce_core/juce_core_CompilationTime.cpp"],
     ) + select({
         MAC: [],
         "//conditions:default": ["modules/{0}/{0}.cpp".format(m) for m in MODULES],

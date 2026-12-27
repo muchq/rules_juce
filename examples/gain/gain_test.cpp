@@ -12,6 +12,7 @@ int main(int argc, char** argv) {
     // Exercise the actual processor without a DAW, audio device or format wrapper.
     std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
     CHECK(argc == 2);
+    CHECK(juce::Time::getCompilationDate() == juce::Time(2000, 0, 1, 12, 0));
     CHECK(processor->getName() == juce::String(argv[1]));
     CHECK(processor->getParameters().size() == 1);
     auto* gain = processor->getParameters()[0];

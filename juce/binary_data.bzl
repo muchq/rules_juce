@@ -17,6 +17,9 @@ def _symbol(filename):
         fail("Asset needs an alphanumeric filename: " + filename)
     return "data_" + "_".join(parts)
 
+def _basename(asset):
+    return asset.basename
+
 def _generate_impl(ctx):
     if not ctx.files.srcs:
         fail("juce_binary_data requires at least one asset")
@@ -27,7 +30,7 @@ def _generate_impl(ctx):
     args = ctx.actions.args()
     args.add_all([source, header.basename, namespace])
     symbols = {}
-    for asset in ctx.files.srcs:
+    for asset in sorted(ctx.files.srcs, key = _basename):
         symbol = _symbol(asset.basename)
         for identifier in [symbol, symbol + "Size"]:
             if identifier in symbols:
