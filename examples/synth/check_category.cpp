@@ -36,7 +36,14 @@ int main(int argc, char** argv) {
     }
     if (base)
         base->release();
-    leave();
-    dlclose(module);
-    return matched ? 0 : 1;
+    const bool exited = leave();
+    if (dlclose(module) != 0) {
+        std::fprintf(stderr, "%s\n", dlerror());
+        return 1;
+    }
+    if (dlopen(argv[1], RTLD_NOLOAD | RTLD_NOW)) {
+        std::fprintf(stderr, "Module still loaded after dlclose\n");
+        return 1;
+    }
+    return matched && exited ? 0 : 1;
 }

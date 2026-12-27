@@ -194,6 +194,27 @@ checkout. To test local rule changes, run this from the repository root.
 (cd examples/consumer && bazel test -c opt --override_module=rules_juce=../.. //...)
 ```
 
+### Test a Linux VST3 under sanitizers
+
+Linux VST3 links use `-Wl,-z,defs` by default to catch missing dependencies.
+If your sanitizer runtime lives in the host executable, add
+`--@rules_juce//juce:host_sanitizer_runtime` to your sanitizer configuration.
+This drops the undefined-symbol check for **all** Linux VST3 imports, so keep
+it out of release builds. The flag alone does not enable instrumentation.
+Build the host and plug-in with matching sanitizers and load with `RTLD_NOW`
+so any missing imports fail at load time.
+
+In this checkout on Linux x86_64, install Clang and its matching compiler-rt
+package (CI uses `clang-18` and `libclang-rt-18-dev`), then run
+
+```sh
+bazel test --config=sanitize --repo_env=CC=clang-18 //examples/gain:bundle_test
+```
+
+This configuration uses local Clang for ASan and UBSan. The test opens the
+packaged Gain module, checks its factory category, releases the factory,
+calls `ModuleExit` and verifies that `dlclose` unloaded the module.
+
 ### Using a reduced macOS SDK
 
 The `llvm` 0.8.25 toolchain's default framework set is too small for JUCE.

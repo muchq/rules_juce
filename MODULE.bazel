@@ -3,10 +3,15 @@ module(
     version = "0.0.0",
 )
 
+bazel_dep(name = "bazel_skylib", version = "1.9.0")
 bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_cc", version = "0.2.28")
 
 bazel_dep(name = "hermetic_cc_toolchain", version = "4.3.0", dev_dependency = True)
+
+# The sanitizer test selects the runner's Clang and compiler-rt explicitly.
+local_cc = use_extension("@rules_cc//cc:extensions.bzl", "cc_configure_extension", dev_dependency = True)
+use_repo(local_cc, "local_config_cc_toolchains")
 
 # Use Zig's pinned Clang, libc++ and glibc ABI for Linux CI.
 zig = use_extension("@hermetic_cc_toolchain//toolchain:ext.bzl", "toolchains", dev_dependency = True)
