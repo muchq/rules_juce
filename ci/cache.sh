@@ -15,6 +15,10 @@ stop_server() {
 }
 cleanup() {
     stop_server
+    # The reference archive preserves read-only Bazel bundle directories.
+    if [[ -d $work/reference ]]; then
+        find "$work/reference" -type d -exec chmod u+w {} +
+    fi
     rm -rf -- "$work"
 }
 trap cleanup EXIT
