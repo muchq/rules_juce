@@ -2,6 +2,7 @@
 set -euo pipefail
 
 analysis=(bazel)
+test_flags=(--nofetch)
 targets=(//... //examples/synth:Synth_standalone)
 startup=(--nosystem_rc --nohome_rc)
 flags=(-c opt --lockfile_mode=error --jobs=3 --disk_cache= --remote_cache=
@@ -31,16 +32,18 @@ if [[ -n ${REBUILD_ROOT:-} ]]; then
         profile=(/usr/bin/sandbox-exec -D "ORIGINAL_CHECKOUT=$ORIGINAL_CHECKOUT"
                  -f ci/isolation/analysis.sb)
         analysis=("${profile[@]}" "$REBUILD_ROOT/bazel")
-        flags+=(--spawn_strategy=darwin-sandbox --sandbox_block_path="$ORIGINAL_CHECKOUT"
-                --sandbox_block_path=/opt/homebrew
-                --sandbox_block_path=/usr/local --repo_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin
+        # Bazel cannot register darwin-sandbox inside the analysis profile,
+        # even with --nobuild. Require that strategy only when actions run.
+        test_flags+=(--spawn_strategy=darwin-sandbox --sandbox_block_path="$ORIGINAL_CHECKOUT"
+                     --sandbox_block_path=/opt/homebrew --sandbox_block_path=/usr/local)
+        flags+=(--repo_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin
                 --action_env=PATH=/usr/bin:/bin:/usr/sbin:/sbin)
     fi
 fi
 
 build_and_test() {
     "${analysis[@]}" "${startup[@]}" build "${flags[@]}" --nobuild "$@"
-    bazel "${startup[@]}" test "${flags[@]}" --nofetch "$@"
+    bazel "${startup[@]}" test "${flags[@]}" "${test_flags[@]}" "$@"
 }
 
 build_and_test "${targets[@]}"
