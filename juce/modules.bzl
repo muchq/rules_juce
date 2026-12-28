@@ -13,3 +13,6 @@ MODULES = [
     "juce_gui_basics",
     "juce_gui_extra",
 ]
+
+# And the module with their wrappers.
+PLUGIN_MODULES = MODULES + ["juce_audio_plugin_client"]

@@ -27,13 +27,15 @@ int main(int argc, char** argv) {
       std::cerr << "No notice for " << name << "\n";
       ++failures;
     }
-  // Only the VST3 and Audio Unit wrappers are built.
-  if (names.contains("AAX SDK")) {
-    std::cerr << "The AAX SDK isn't compiled in\n";
-    ++failures;
-  }
+  // Only the VST3 and Audio Unit wrappers are built, and none of it hosts LV2.
+  for (const auto* name : {"AAX SDK", "LV2", "lilv", "serd", "sord", "sratom"})
+    if (names.contains(name)) {
+      std::cerr << name << " isn't compiled in\n";
+      ++failures;
+    }
   for (const auto* text : {"GNU AFFERO GENERAL PUBLIC LICENSE", "Independent JPEG Group",
-                           "Copyright \u00a9"})
+                           "Copyright \u00a9", "Copyright (C) 2012 Grigori Goronzy",
+                           "Copyright (C) 2012 Zilong Tan"})
     if (!all.contains(juce::String::fromUTF8(text))) {
       std::cerr << "The notices don't say " << text << "\n";
       ++failures;

@@ -1,7 +1,7 @@
 """What becomes a notice, from a small bill of materials."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//juce:notices.bzl", "collect")
+load("//juce:notices.bzl", "collect", "comment_naming")
 
 def _package(name, license = "MIT", version = "1.0"):
     return {
@@ -56,3 +56,12 @@ def _collect_impl(ctx):
     return unittest.end(env)
 
 collect_test = unittest.make(_collect_impl)
+
+def _comment_naming_impl(ctx):
+    env = unittest.begin(ctx)
+    source = "/* Ours */\nint a;\n/*\n * By Ann\n *\n *   Keep this.\n */\nint b;  // Bob"
+    asserts.equals(env, "By Ann\n\nKeep this.", comment_naming("Ann", source))
+    asserts.equals(env, None, comment_naming("Bob", source))
+    return unittest.end(env)
+
+comment_naming_test = unittest.make(_comment_naming_impl)

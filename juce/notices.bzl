@@ -4,13 +4,25 @@ JUCE lists what each of its modules contains in JUCE.spdx.json, and ships the
 terms of each beside its source.
 """
 
-load(":modules.bzl", "MODULES")
+load(":modules.bzl", "PLUGIN_MODULES")
 
 # In those modules, but not in a plug-in.
 _LEFT_OUT = [
     "@juce-framework/webview",
     "AAX SDK",
+    # Only for hosting LV2.
+    "LV2",
+    "lilv",
+    "serd",
+    "sord",
+    "sratom",
 ]
+
+# Sources with terms of their own, by whose they are.
+_IN_SOURCES = {
+    "hb-algs.hh": "Zilong Tan",
+    "hb-ucd.cc": "Grigori Goronzy",
+}
 
 _PUBLIC_DOMAIN = "LicenseRef-Public-Domain"
 
@@ -56,8 +68,17 @@ def collect(bill, modules, left_out, find):
         })
     return struct(missing = missing, notices = notices)
 
+def comment_naming(holder, source):
+    """The C comment in a source file that names a copyright holder, or None."""
+    for part in source.split("/*")[1:]:
+        comment = part.partition("*/")[0]
+        if holder in comment:
+            lines = [line.strip().removeprefix("*").strip() for line in comment.split("\n")]
+            return "\n".join(lines).strip()
+    return None
+
 def _license_files(folder):
-    """Every license file at or below a folder, since a library can hold another."""
+    """Every file with terms at or below a folder, since a library can hold another."""
     found = []
     folders = [folder]
     for _ in range(1000):
@@ -66,7 +87,7 @@ def _license_files(folder):
         for path in sorted(folders.pop().readdir(), key = str):
             if path.is_dir:
                 folders.append(path)
-            elif path.basename.startswith("LICENSE") or path.basename.startswith("COPYING") or path.basename == "FTL.TXT":
+            elif path.basename.startswith("LICENSE") or path.basename.startswith("COPYING") or path.basename == "FTL.TXT" or path.basename in _IN_SOURCES:
                 found.append(path)
     fail("Too many folders in " + str(folder))
 
@@ -84,11 +105,15 @@ def _juce_notices_impl(ctx):
         texts = []
         for file in files:
             text = ctx.read(file).strip()
+            if file.basename in _IN_SOURCES:
+                text = comment_naming(_IN_SOURCES[file.basename], text)
+                if not text:
+                    fail("%s doesn't name %s" % (file, _IN_SOURCES[file.basename]))
             if text not in texts:
                 texts.append(text)
         return texts
 
-    result = collect(bill, MODULES + ["juce_audio_plugin_client"], _LEFT_OUT, find)
+    result = collect(bill, PLUGIN_MODULES, _LEFT_OUT, find)
     if result.missing:
         fail("JUCE has no terms for " + ", ".join(result.missing))
     juce = [p for p in bill["packages"] if p["name"] == "JUCE"][0]

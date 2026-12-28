@@ -1,7 +1,9 @@
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
-load(":collect_test.bzl", "collect_test")
+load(":collect_test.bzl", "collect_test", "comment_naming_test")
 
 collect_test(name = "collect_test")
+
+comment_naming_test(name = "comment_naming_test")
 
 cc_test(
     name = "notices_test",
