@@ -1,22 +1,9 @@
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load("@rules_juce//juce:modules.bzl", "MODULES", "PLUGIN_MODULES")
 
 package(default_visibility = ["//visibility:public"])
-
-# Each module has a single main translation unit. On Apple platforms its
-# Objective-C++ version includes the C++ version. Compile only one of them.
-MODULES = [
-    "juce_audio_basics",
-    "juce_audio_processors",
-    "juce_audio_processors_headless",
-    "juce_core",
-    "juce_data_structures",
-    "juce_events",
-    "juce_graphics",
-    "juce_gui_basics",
-    "juce_gui_extra",
-]
 
 MAC = "@platforms//os:macos"
 
@@ -33,7 +20,7 @@ cc_library(
         "modules/juce_audio_plugin_client/AU",
         "modules/juce_audio_processors_headless/format_types/VST3_SDK",
     ],
-    textual_hdrs = glob(["modules/" + m + "/**" for m in MODULES + ["juce_audio_plugin_client"]]),
+    textual_hdrs = glob(["modules/" + m + "/**" for m in PLUGIN_MODULES]),
     deps = select({
         "@platforms//os:linux": ["@juce_linux//:linux_deps"],
         "//conditions:default": [],
@@ -173,4 +160,26 @@ cc_library(
 filegroup(
     name = "standalone_sources",
     srcs = ["modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp"],
+)
+
+# What tests/notices compares the notices with.
+filegroup(
+    name = "license_files",
+    srcs = glob(
+        [
+            "modules/%s/**/%s" % (m, name)
+            for m in PLUGIN_MODULES
+            for name in [
+                "COPYING*",
+                "FTL.TXT",
+                "LICENSE*",
+            ]
+        ],
+        allow_empty = True,
+        exclude = [
+            "modules/juce_audio_plugin_client/AAX/**",
+            "modules/juce_audio_processors_headless/format_types/LV2_SDK/**",
+            "modules/juce_gui_extra/native/typescript/**",
+        ],
+    ),
 )
