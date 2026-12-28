@@ -318,6 +318,13 @@ the [Polarity module](examples/consumer).
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
 
+`@rules_juce//juce:notices` is what a distributed plug-in has to say about JUCE and the
+libraries inside it. It is a JSON list, where each entry has a `name`, `version`,
+`license` and `text`. [notices.bzl](juce/notices.bzl) makes it from JUCE's own
+bill of materials for the modules these rules compile, and the fetch fails if a
+library there has no license file. Embed it with `juce_binary_data`, and add
+notices for whatever else you compile in.
+
 ### Unsigned build inputs
 
 The following actions run without a shell. The [analysis tests](tests/actions.bzl)

@@ -38,3 +38,11 @@ cc_binary(
     srcs = ["embed.cpp"],
     visibility = ["//visibility:public"],
 )
+
+# What a plug-in has to say about JUCE and the libraries inside it. A JSON list,
+# where each has a name, version, license and text.
+alias(
+    name = "notices",
+    actual = "@juce_notices//:notices.json",
+    visibility = ["//visibility:public"],
+)

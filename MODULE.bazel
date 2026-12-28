@@ -35,3 +35,7 @@ http_archive(
 linux_deps = use_repo_rule("//juce:linux.bzl", "linux_deps")
 
 linux_deps(name = "juce_linux")
+
+juce_notices = use_repo_rule("//juce:notices.bzl", "juce_notices")
+
+juce_notices(name = "juce_notices")

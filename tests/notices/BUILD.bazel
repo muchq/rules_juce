@@ -1,0 +1,20 @@
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load(":collect_test.bzl", "collect_test")
+
+collect_test(name = "collect_test")
+
+cc_test(
+    name = "notices_test",
+    size = "small",
+    srcs = ["notices_test.cpp"],
+    args = [
+        "$(rootpath //juce:notices)",
+        "$(rootpaths @juce//:license_files)",
+    ],
+    data = [
+        "//juce:notices",
+        "@juce//:license_files",
+    ],
+    linkstatic = True,
+    deps = ["//juce:processors"],
+)
