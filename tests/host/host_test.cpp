@@ -28,14 +28,25 @@ int main(int argc, char** argv) {
     if (!check(plugin != nullptr, error.toRawUTF8()))
         return 1;
     plugin->prepareToPlay(48000, 64);
+    juce::AudioProcessorParameter* gain = nullptr;
+    for (auto* parameter : plugin->getParameters())
+        if (parameter->getName(64) == "Gain")
+            gain = parameter;
+    if (!check(gain != nullptr, "Gain has its parameter"))
+        return 1;
+    gain->setValue(0.5f);
+    // Different on each side, to tell them apart.
+    const float in[] = {0.5f, -0.25f}, out[] = {0.25f, -0.125f};
     juce::AudioBuffer<float> audio(2, 64);
     juce::MidiBuffer midi;
     for (int channel = 0; channel < 2; ++channel)
-        for (int i = 0; i < 64; ++i)
-            audio.setSample(channel, i, 0.5f);
+        juce::FloatVectorOperations::fill(audio.getWritePointer(channel), in[channel], 64);
     plugin->processBlock(audio, midi);
-    const bool passed = check(audio.getSample(0, 63) == 0.5f && audio.getSample(1, 63) == 0.5f,
-                              "Gain passes sound through at unity");
+    bool passed = true;
+    for (int channel = 0; channel < 2; ++channel)
+        for (int i = 0; i < 64; ++i)
+            passed = passed && audio.getSample(channel, i) == out[channel];
+    check(passed, "both channels come out at half their level");
     plugin->releaseResources();
     return passed ? 0 : 1;
 }

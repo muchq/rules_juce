@@ -94,4 +94,4 @@ for name in Gain Delay Synth; do
         nm -D --defined-only "$dir/$name.vst3/Contents/x86_64-linux/$name.so" | grep ' GetPluginFactory$'
     fi
 done
-tar -cf "$archive" "${files[@]}"
+tar -cf "$archive" "${files[@]}" -C ../tests host/app

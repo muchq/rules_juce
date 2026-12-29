@@ -11,7 +11,7 @@ cc_test(
     deps = ["//juce:processors"],
 )
 
-# Built and never run, as a build machine may have no ALSA.
+# Run by ci/validate.sh, as a build machine may have no ALSA.
 cc_binary(
     name = "app",
     srcs = ["app.cpp"],

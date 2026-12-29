@@ -14,6 +14,7 @@ if [[ $(uname) == Darwin ]]; then
     validator=./pluginval.app/Contents/MacOS/pluginval
     ./delay/editor_smoke
     ./synth/editor_smoke
+    ./host/app
     chmod -R u+w synth/Synth.app
     codesign --force --sign - synth/Synth.app
     python3 "$smoke" ./synth/Synth.app/Contents/MacOS/Synth
@@ -45,6 +46,7 @@ else
     unzip -q pluginval.zip
     xvfb-run -a ./delay/editor_smoke
     xvfb-run -a ./synth/editor_smoke
+    xvfb-run -a ./host/app
     xvfb-run -a ./synth/check_category gain/Gain.vst3/Contents/x86_64-linux/Gain.so Fx
     xvfb-run -a ./synth/check_category synth/Synth.vst3/Contents/x86_64-linux/Synth.so "Instrument|Synth"
     xvfb-run -a python3 "$smoke" ./synth/Synth
