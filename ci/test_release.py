@@ -32,12 +32,14 @@ class ReleaseTest(unittest.TestCase):
         source = json.loads((entry / "source.json").read_text())
         self.assertEqual(source["integrity"], "sha256-" + base64.b64encode(digest).decode())
         self.assertEqual(source["url"], f"https://github.com/muchq/rules_juce/releases/download/v{version}/{archive.name}")
-        self.assertEqual((entry / "MODULE.bazel").read_bytes(), self.files["MODULE.bazel"])
+        registry_module = (entry / "MODULE.bazel").read_bytes()
+        self.assertIn(b'bazel_compatibility = [">=9.0.0"]', registry_module)
+        self.assertEqual(registry_module, self.files["MODULE.bazel"])
         self.assertEqual((entry / "presubmit.yml").read_bytes(), self.files[".bcr/presubmit.yml"])
         with zipfile.ZipFile(archive) as z:
             prefix = source["strip_prefix"] + "/"
             self.assertEqual(z.namelist(), [prefix + name for name in sorted(self.files)])
-            self.assertEqual(z.read(prefix + "MODULE.bazel"), self.files["MODULE.bazel"])
+            self.assertEqual(z.read(prefix + "MODULE.bazel"), registry_module)
             self.assertEqual(z.read(prefix + "LICENSE"), self.files["LICENSE"])
             consumer = z.read(prefix + CONSUMER).decode()
             self.assertIn(f'bazel_dep(name = "rules_juce", version = "{version}")', consumer)

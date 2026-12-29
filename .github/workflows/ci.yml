@@ -112,6 +112,14 @@ jobs:
       - name: Reproduce the release and build Polarity from the candidate registry
         working-directory: cache-source
         run: bash ci/release.sh "$RUNNER_TEMP/candidate"
+      - name: Test the candidate with the minimum supported Bazel
+        if: runner.os == 'Linux'
+        working-directory: cache-source
+        env:
+          USE_BAZEL_VERSION: "9.0.0"
+        run: |
+          bazel --version | grep -Fx "bazel $USE_BAZEL_VERSION"
+          bash ci/release.sh "$RUNNER_TEMP/candidate"
       - name: Process audio through the Gain VST3 under ASan and UBSan
         if: runner.os == 'Linux'
         working-directory: cache-source
