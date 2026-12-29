@@ -5,6 +5,9 @@ audio plug-ins. The first example builds a mono/stereo gain effect with one
 automatable parameter. See the [roadmap](https://github.com/muchq/rules_juce/issues/1)
 for the release criteria.
 
+[Release preparation](.bcr/README.md) covers the 0.1.0 source archive and
+the local Bazel Central Registry test. The candidate is not published yet.
+
 ## Try the example
 
 Use Bazelisk from the repository root. The repository pins Bazel 9.3.2.

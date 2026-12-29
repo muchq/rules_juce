@@ -6,6 +6,9 @@ work=$(mktemp -d)
 work=$(cd "$work" && pwd -P)
 trap 'find "$work" -type d -exec chmod u+w {} +; rm -rf -- "$work"' EXIT
 archive=$(python3 ci/release.py "$work/dist")
+if [[ $# -gt 0 ]]; then
+    diff -qr "$1" "$work/dist"
+fi
 (cd "$work/dist" && shasum -a 256 -c SHA256SUMS)
 unzip -q "$archive" '*/examples/consumer/*' -d "$work"
 cd "$work"/rules_juce-*/examples/consumer
