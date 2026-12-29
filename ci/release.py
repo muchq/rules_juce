@@ -28,6 +28,8 @@ def sources():
 
 
 def prepare(files, output):
+    if not files.get("LICENSE", b"").strip():
+        raise ValueError("Missing or empty project LICENSE")
     module = files["MODULE.bazel"]
     match = re.search(rb'module\(\s*name = "rules_juce",\s*version = "(\d+\.\d+\.\d+)",', module)
     if not match:

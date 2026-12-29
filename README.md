@@ -318,6 +318,11 @@ the [Polarity module](examples/consumer).
   The required build jobs also compare independent builds before signing.
   Each validation job also checks cache reuse on a fresh worker.
 
+### Licensing
+
+The original rules, tools and examples in this repository are licensed under
+the [Apache License, Version 2.0](LICENSE) (SPDX `Apache-2.0`).
+
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.
 

@@ -15,7 +15,7 @@ class ReleaseTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name) / "candidate"
         self.files = {path: (ROOT / path).read_bytes() for path in (
-            "MODULE.bazel", CONSUMER, ".bcr/presubmit.yml", ".bcr/metadata.template.json",
+            "LICENSE", "MODULE.bazel", CONSUMER, ".bcr/presubmit.yml", ".bcr/metadata.template.json",
             ".bcr/source.template.json", "juce/defs.bzl",
         )}
 
@@ -38,10 +38,17 @@ class ReleaseTest(unittest.TestCase):
             prefix = source["strip_prefix"] + "/"
             self.assertEqual(z.namelist(), [prefix + name for name in sorted(self.files)])
             self.assertEqual(z.read(prefix + "MODULE.bazel"), self.files["MODULE.bazel"])
+            self.assertEqual(z.read(prefix + "LICENSE"), self.files["LICENSE"])
             consumer = z.read(prefix + CONSUMER).decode()
             self.assertIn(f'bazel_dep(name = "rules_juce", version = "{version}")', consumer)
             self.assertNotIn("_override(", consumer)
             self.assertIn("register_toolchains(", consumer)
+
+    def test_project_license_required(self):
+        del self.files["LICENSE"]
+        with self.assertRaisesRegex(ValueError, "LICENSE"):
+            prepare(self.files, self.out)
+        self.assertFalse(self.out.exists())
 
     def test_missing_pin_or_extra_override_fails(self):
         original = self.files[CONSUMER]

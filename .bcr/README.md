@@ -35,8 +35,8 @@ download URL exists.
 
 ## Release and registry submission
 
-1. Resolve the project license before distribution. Review the separate
-   [JUCE terms and third-party notices](../README.md#build-boundaries).
+1. Confirm the ZIP contains the [Apache-2.0 license](../LICENSE). Review the separate
+   [JUCE terms and third-party notices](../README.md#licensing).
    Check the maintainer in `metadata.template.json`, the Bazel version in
    `presubmit.yml` and the [release checklist](https://github.com/muchq/rules_juce/issues/1).
 2. Use the passing **main** run for the release commit. A PR artifact may
