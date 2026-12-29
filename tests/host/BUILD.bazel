@@ -1,0 +1,24 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_test(
+    name = "host_test",
+    size = "small",
+    srcs = ["host_test.cpp"],
+    args = ["$(rootpath //examples/gain:Gain_vst3)"],
+    data = ["//examples/gain:Gain_vst3"],
+    linkstatic = True,
+    deps = ["//juce:processors"],
+)
+
+# Run by ci/validate.sh, as a build machine may have no ALSA.
+cc_binary(
+    name = "app",
+    srcs = ["app.cpp"],
+    linkopts = select({
+        "@platforms//os:linux": ["-Wl,--allow-shlib-undefined"],
+        "//conditions:default": [],
+    }),
+    linkstatic = True,
+    deps = ["//juce:app"],
+)

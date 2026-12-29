@@ -9,6 +9,7 @@ juce_plugin(
     manufacturer = "MuchQ",
     manufacturer_code = "MchQ",
     plugin_code = "Gain",
+    visibility = ["//tests/host:__pkg__"],
 )
 
 cc_test(

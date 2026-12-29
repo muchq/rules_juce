@@ -256,6 +256,13 @@ defines. Pass the library to `juce_plugin` via `deps`. Put public processor
 headers in `hdrs` so tests depending on `:Polarity_processor` can include them
 directly. Keep private headers in `srcs`.
 
+An app that isn't a plug-in can depend on `@rules_juce//juce:processors` too, and load
+VST3 plug-ins through JUCE's `AudioPluginFormatManager`. For sound and MIDI devices and audio
+files, depend on `@rules_juce//juce:app`, which on Linux links ALSA and on macOS
+needs the frameworks [below](#using-a-reduced-macos-sdk). The
+[host test](tests/host/host_test.cpp) loads and plays Gain. The
+[app example](tests/host/BUILD.bazel) has the linker option that ALSA needs on Linux.
+
 CI builds the example with the pinned archive and again with the current
 checkout. To test local rule changes, run this from the repository root.
 
