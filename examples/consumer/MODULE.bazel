@@ -2,6 +2,7 @@ module(name = "polarity_example")
 
 bazel_dep(name = "rules_cc", version = "0.2.28")
 bazel_dep(name = "platforms", version = "1.0.0")
+# BEGIN development pin
 bazel_dep(name = "rules_juce", version = "0.0.0")
 
 # rules_juce is not published in the Bazel Central Registry yet.
@@ -13,6 +14,8 @@ archive_override(
     strip_prefix = "rules_juce-" + REVISION,
     urls = ["https://github.com/muchq/rules_juce/archive/" + REVISION + ".tar.gz"],
 )
+
+# END development pin
 
 # Consumers choose their own C++ toolchain. Match rules_juce CI on Linux.
 bazel_dep(name = "hermetic_cc_toolchain", version = "4.3.0", dev_dependency = True)
