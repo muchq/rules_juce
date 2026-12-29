@@ -5,6 +5,9 @@ audio plug-ins. The first example builds a mono/stereo gain effect with one
 automatable parameter. See the [roadmap](https://github.com/muchq/rules_juce/issues/1)
 for the release criteria.
 
+[Release preparation](.bcr/README.md) covers the 0.1.0 source archive and
+the local Bazel Central Registry test. The candidate is not published yet.
+
 ## Try the example
 
 Use Bazelisk from the repository root. The repository pins Bazel 9.3.2.
@@ -314,6 +317,11 @@ the [Polarity module](examples/consumer).
   runners validate copies with pluginval at strictness 5 and macOS auval.
   The required build jobs also compare independent builds before signing.
   Each validation job also checks cache reuse on a fresh worker.
+
+### Licensing
+
+The original rules, tools and examples in this repository are licensed under
+the [Apache License, Version 2.0](LICENSE) (SPDX `Apache-2.0`).
 
 JUCE is fetched separately under its [own license terms](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md).
 Review its AGPLv3 and commercial licensing options before distributing a plug-in.

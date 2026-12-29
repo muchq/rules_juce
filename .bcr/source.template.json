@@ -1,0 +1,5 @@
+{
+    "integrity": "{INTEGRITY}",
+    "strip_prefix": "rules_juce-{VERSION}",
+    "url": "https://github.com/muchq/rules_juce/releases/download/v{VERSION}/rules_juce-{VERSION}.zip"
+}
