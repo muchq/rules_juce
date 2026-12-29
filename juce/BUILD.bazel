@@ -33,6 +33,13 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+# And what an app needs besides: sound and MIDI devices, and audio files.
+alias(
+    name = "app",
+    actual = "@juce//:standalone",
+    visibility = ["//visibility:public"],
+)
+
 cc_binary(
     name = "embed",
     srcs = ["embed.cpp"],
