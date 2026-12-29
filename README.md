@@ -10,7 +10,9 @@ the local Bazel Central Registry test. The candidate is not published yet.
 
 ## Try the example
 
-Use Bazelisk from the repository root. The repository pins Bazel 9.3.2.
+rules_juce requires **Bazel 9.0.0 or newer**. Use Bazelisk from the repository
+root to select the pinned Bazel 9.3.2. CI also builds and tests the external
+Polarity consumer on Linux with Bazel 9.0.0.
 The first run fetches the toolchain and source archives.
 
 ```sh
