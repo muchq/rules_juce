@@ -20,16 +20,19 @@ def _bundle_impl(ctx):
         _check_spawn(env, action, action.argv[3:])
         asserts.true(env, action.outputs.to_list()[0].is_directory)
         apple = ctx.target_platform_has_constraint(ctx.attr._mac[platform_common.ConstraintValueInfo])
-        asserts.equals(env, 5 if apple else 4, len(action.argv))
+        asserts.equals(env, (6 if ctx.attr.icon else 5) if apple else 4, len(action.argv))
         if apple:
             metadata = [f.path for a in actions if a.mnemonic == "FileWrite" for f in a.outputs.to_list()]
-            asserts.equals(env, metadata, action.argv[4:])
+            asserts.equals(env, metadata, action.argv[4:5])
 
     return analysistest.end(env)
 
 bundle_action_test = analysistest.make(
     _bundle_impl,
-    attrs = {"_mac": attr.label(default = "@platforms//os:macos")},
+    attrs = {
+        "icon": attr.bool(),
+        "_mac": attr.label(default = "@platforms//os:macos"),
+    },
 )
 
 def _assets_impl(ctx):

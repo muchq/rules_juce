@@ -2,7 +2,7 @@
 #include <filesystem>
 
 int main(int argc, char** argv) {
-    if (argc != 4 && argc != 5)
+    if (argc < 4 || argc > 6)
         return 1;
     namespace fs = std::filesystem;
     const auto contents = fs::path(argv[1]) / "Contents";
@@ -12,6 +12,10 @@ int main(int argc, char** argv) {
     fs::permissions(executable, fs::perms::owner_all | fs::perms::group_read |
                                     fs::perms::group_exec | fs::perms::others_read |
                                     fs::perms::others_exec);
-    if (argc == 5)
+    if (argc > 4)
         fs::copy_file(argv[4], contents / "Info.plist");
+    if (argc > 5) {
+        fs::create_directories(contents / "Resources");
+        fs::copy_file(argv[5], contents / "Resources" / "icon.icns");
+    }
 }

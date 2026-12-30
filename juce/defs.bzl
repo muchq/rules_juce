@@ -4,6 +4,7 @@ load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load(":binary_data.bzl", _juce_binary_data = "juce_binary_data")
+load(":plist.bzl", "info_plist")
 
 juce_binary_data = _juce_binary_data
 
@@ -12,11 +13,20 @@ _LINUX = "@platforms//os:linux"
 _APPLE = select({_MAC: True, "//conditions:default": False})
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _ALNUM = _LETTERS + "0123456789"
+_COMPATIBLE = select({
+    _MAC: [],
+    _LINUX: ["@platforms//cpu:x86_64"],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
 
 def _code(s):
     if len(s) != 4 or not s.isalnum():
         fail("Expected a four-character alphanumeric plug-in or manufacturer code, got " + s)
     return "'%s'" % s
+
+def _check_bundle_id(bundle_id):
+    if not bundle_id or bundle_id.strip(_ALNUM + ".-"):
+        fail("Invalid bundle ID")
 
 def _version_code(version):
     parts = version.split(".")
@@ -27,13 +37,8 @@ def _version_code(version):
 def _plist(ctx):
     a = ctx.attr
     component = ""
-    if a.format == "standalone":
-        component = """
-    <key>NSHighResolutionCapable</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Use the selected audio input device.</string>"""
     if a.format == "au":
-        component = """
-    <key>AudioComponents</key>
+        component = """    <key>AudioComponents</key>
     <array><dict>
         <key>name</key><string>{vendor}: {name}</string>
         <key>description</key><string>{name}</string>
@@ -42,7 +47,8 @@ def _plist(ctx):
         <key>type</key><string>{kind}</string>
         <key>subtype</key><string>{code}</string>
         <key>version</key><integer>{version}</integer>
-    </dict></array>""".format(
+    </dict></array>
+""".format(
             name = a.product,
             vendor = a.manufacturer,
             maker = a.manufacturer_code,
@@ -50,29 +56,19 @@ def _plist(ctx):
             code = a.plugin_code,
             version = _version_code(a.version),
         )
-    return """<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key><string>{name}</string>
-    <key>CFBundleIdentifier</key><string>{identifier}</string>
-    <key>CFBundleName</key><string>{name}</string>
-    <key>CFBundlePackageType</key><string>{package_type}</string>
-    <key>CFBundleShortVersionString</key><string>{version}</string>
-    <key>CFBundleVersion</key><string>{version}</string>{component}
-</dict>
-</plist>
-""".format(
-        name = a.product,
-        identifier = a.bundle_id,
-        version = a.version,
-        component = component,
-        package_type = "APPL" if a.format == "standalone" else "BNDL",
+    return info_plist(
+        a.product,
+        a.bundle_id,
+        a.version,
+        app = a.format == "app",
+        icon = bool(a.icon),
+        info = a.info,
+        more = component,
     )
 
 def _bundle_impl(ctx):
     a = ctx.attr
-    suffix = {"au": ".component", "vst3": ".vst3", "standalone": ".app"}[a.format]
+    suffix = {"au": ".component", "vst3": ".vst3", "app": ".app"}[a.format]
     out = ctx.actions.declare_directory(a.product + suffix)
     executable = "MacOS/" + a.product if a.apple else "x86_64-linux/" + a.product + ".so"
     inputs = [ctx.file.binary]
@@ -82,6 +78,9 @@ def _bundle_impl(ctx):
         ctx.actions.write(plist, _plist(ctx))
         inputs.append(plist)
         args.append(plist.path)
+        if ctx.file.icon:
+            inputs.append(ctx.file.icon)
+            args.append(ctx.file.icon.path)
     ctx.actions.run(
         executable = ctx.executable._tool,
         arguments = args,
@@ -98,7 +97,9 @@ _bundle = rule(
         "au_type": attr.string(),
         "binary": attr.label(allow_single_file = True),
         "bundle_id": attr.string(),
-        "format": attr.string(values = ["vst3", "au", "standalone"]),
+        "format": attr.string(values = ["vst3", "au", "app"]),
+        "icon": attr.label(allow_single_file = [".icns"]),
+        "info": attr.string_dict(),
         "manufacturer": attr.string(),
         "manufacturer_code": attr.string(),
         "plugin_code": attr.string(),
@@ -107,6 +108,69 @@ _bundle = rule(
         "_tool": attr.label(default = Label("//juce:bundle"), executable = True, cfg = "exec"),
     },
 )
+
+def _app(name, bundle, srcs, deps, bundle_id, version, icon = None, info = {}, local_defines = [], visibility = None):
+    cc_binary(
+        name = name,
+        srcs = srcs,
+        stamp = 0,
+        # ALSA is provided by the host at runtime. Its own glibc references
+        # can be newer than the Zig sysroot used to link our executable.
+        linkopts = select({_LINUX: ["-Wl,--strip-debug", "-Wl,--allow-shlib-undefined"], "//conditions:default": []}),
+        local_defines = local_defines,
+        linkstatic = True,
+        deps = deps,
+        target_compatible_with = _COMPATIBLE,
+        visibility = visibility,
+    )
+    _bundle(
+        name = bundle,
+        product = name,
+        format = "app",
+        binary = ":" + name,
+        apple = True,
+        bundle_id = bundle_id,
+        icon = icon,
+        info = info,
+        version = version,
+        target_compatible_with = [_MAC],
+        visibility = visibility,
+    )
+
+def juce_app(name, srcs, bundle_id, version = "1.0.0", deps = [], icon = None, info = {}, visibility = None):
+    """Declare an app with a main() of its own.
+
+    Makes the executable `<name>`, and on macOS `<name>_app`, which is `<name>.app`.
+    Both link //juce:app.
+
+    Args:
+      name: Of the executable, and of the app on macOS.
+      srcs: C++ sources and private headers, with main() or START_JUCE_APPLICATION.
+      bundle_id: Reverse-DNS bundle identifier. Not that of a plug-in it shares code with.
+      version: Three numbers.
+      deps: C++ libraries. Use JUCE's from here, as in //juce:processors.
+      icon: An .icns file for macOS.
+      info: More of Info.plist, as strings by key. An app that opens an audio input needs an
+        NSMicrophoneUsageDescription.
+      visibility: Visibility of the executable and the app.
+    """
+    if not name or name.strip(_ALNUM + "_-"):
+        fail("App name may contain letters, numbers, hyphens and underscores")
+    _check_bundle_id(bundle_id)
+    parts = version.split(".")
+    if len(parts) != 3 or not all([s.isdigit() for s in parts]):
+        fail("Expected version major.minor.patch")
+    _app(
+        name = name,
+        bundle = name + "_app",
+        srcs = srcs,
+        deps = deps + [Label("//juce:app")],
+        bundle_id = bundle_id,
+        version = version,
+        icon = icon,
+        info = info,
+        visibility = visibility,
+    )
 
 def juce_plugin(
         name,
@@ -149,8 +213,7 @@ def juce_plugin(
         fail("Plug-in name must be an identifier starting with a letter")
     if not manufacturer or manufacturer.strip(_ALNUM + " ._-"):
         fail("Manufacturer may contain letters, numbers, spaces, dots, hyphens and underscores")
-    if not bundle_id or bundle_id.strip(_ALNUM + ".-"):
-        fail("Invalid bundle ID")
+    _check_bundle_id(bundle_id)
     if not formats or len(depset(formats).to_list()) != len(formats):
         fail("Supply one or more distinct formats")
     au_type = "aumu" if is_synth else ("aumf" if midi_input else "aufx")
@@ -199,34 +262,18 @@ def juce_plugin(
             fail("Unknown plug-in format " + fmt)
         target = name + "_" + fmt
         sources = [Label("@juce//:" + fmt + "_sources")]
-        compatible = [_MAC] if fmt == "au" else select({
-            _MAC: [],
-            _LINUX: ["@platforms//cpu:x86_64"],
-            "//conditions:default": ["@platforms//:incompatible"],
-        })
+        compatible = [_MAC] if fmt == "au" else _COMPATIBLE
         if fmt == "standalone":
             # JUCE supplies main(), device selection, MIDI routing and a window.
-            cc_binary(
+            _app(
                 name = name,
+                bundle = target + "_app",
                 srcs = sources,
-                stamp = 0,
-                # ALSA is provided by the host at runtime. Its own glibc references
-                # can be newer than the Zig sysroot used to link our executable.
-                linkopts = select({_LINUX: ["-Wl,--strip-debug", "-Wl,--allow-shlib-undefined"], "//conditions:default": []}),
-                local_defines = ["JucePlugin_Build_Standalone=1", "JUCE_STANDALONE_APPLICATION=1"],
-                linkstatic = True,
                 deps = [":" + processor, Label("@juce//:standalone")],
-                target_compatible_with = compatible,
-            )
-            _bundle(
-                name = target + "_app",
-                product = name,
-                format = fmt,
-                binary = ":" + name,
-                apple = True,
                 bundle_id = bundle_id,
                 version = version,
-                target_compatible_with = [_MAC],
+                info = {"NSMicrophoneUsageDescription": "Use the selected audio input device."},
+                local_defines = ["JucePlugin_Build_Standalone=1", "JUCE_STANDALONE_APPLICATION=1"],
             )
             native.alias(
                 name = target,

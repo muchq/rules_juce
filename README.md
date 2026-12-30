@@ -256,12 +256,33 @@ defines. Pass the library to `juce_plugin` via `deps`. Put public processor
 headers in `hdrs` so tests depending on `:Polarity_processor` can include them
 directly. Keep private headers in `srcs`.
 
-An app that isn't a plug-in can depend on `@rules_juce//juce:processors` too, and load
-VST3 plug-ins through JUCE's `AudioPluginFormatManager`. For sound and MIDI devices and audio
-files, depend on `@rules_juce//juce:app`, which on Linux links ALSA and on macOS
-needs the frameworks [below](#using-a-reduced-macos-sdk). The
-[host test](tests/host/host_test.cpp) loads and plays Gain. The
-[app example](tests/host/BUILD.bazel) has the linker option that ALSA needs on Linux.
+### Build an app of your own
+
+Use `juce_app` for an app with its own `main()` or `START_JUCE_APPLICATION`: one that isn't
+a plug-in, or a plug-in's own window in place of JUCE's standalone one.
+
+```starlark
+load("@rules_juce//juce:defs.bzl", "juce_app")
+
+juce_app(
+    name = "Pad",
+    srcs = ["main.cpp"],
+    bundle_id = "com.muchq.pad",
+    icon = "icon.icns",
+    info = {"NSMicrophoneUsageDescription": "Record what you play."},
+    version = "1.2.3",
+    deps = [":Synth_processor"],
+)
+```
+
+`Pad` is the executable, and on macOS `Pad_app` is `Pad.app`. The icon and `info`, which adds
+strings to `Info.plist`, are optional and apply to macOS only. Leave out the microphone text
+if the app never opens an audio input. See the [example](tests/host/BUILD.bazel).
+
+It links `@rules_juce//juce:app`: sound and MIDI devices and audio files, with ALSA on Linux
+and the frameworks [below](#using-a-reduced-macos-sdk) on macOS. A library or test can depend
+on that directly. To load VST3 plug-ins, use JUCE's `AudioPluginFormatManager`, as the
+[host test](tests/host/host_test.cpp) does with Gain.
 
 CI builds the example with the pinned archive and again with the current
 checkout. To test local rule changes, run this from the repository root.
@@ -351,8 +372,8 @@ inspect the tools, arguments, declared files and fixed environment on example ta
 | --- | --- | --- |
 | Resource declarations | Namespace and asset basenames, sorted by basename | C++ header written by Bazel |
 | `JuceBinaryData` | Exec-platform `embed` tool, asset files, symbols, header name and namespace | C++ source with embedded bytes |
-| Apple metadata | Inline plist template and plug-in attributes in [defs.bzl](juce/defs.bzl) | Plist written by Bazel |
-| `JuceBundle` | Exec-platform `bundle` tool, linked binary, bundle layout and Apple plist where applicable | One directory containing the finished unsigned bundle |
+| Apple metadata | Template in [plist.bzl](juce/plist.bzl) and attributes in [defs.bzl](juce/defs.bzl) | Plist written by Bazel |
+| `JuceBundle` | Exec-platform `bundle` tool, linked binary, bundle layout, and Apple plist and icon where applicable | One directory containing the finished unsigned bundle |
 
 The generated plug-in and standalone links disable Bazel stamping. JUCE's
 `Time::getCompilationDate()` reports local noon on January 1, 2000. This
