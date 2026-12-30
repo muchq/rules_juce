@@ -50,3 +50,36 @@ def _assets_impl(ctx):
     return analysistest.end(env)
 
 asset_action_test = analysistest.make(_assets_impl)
+
+def _links_impl(ctx):
+    env = analysistest.begin(ctx)
+    links = [a for a in analysistest.target_actions(env) if a.mnemonic == "CppLink"]
+    asserts.equals(env, 1, len(links))
+    asserts.equals(env, ctx.attr.stripped, "-Wl,--strip-debug" in links[0].argv)
+    return analysistest.end(env)
+
+_debug_link_test = analysistest.make(
+    _links_impl,
+    attrs = {"stripped": attr.bool()},
+    config_settings = {"//command_line_option:compilation_mode": "dbg"},
+)
+
+_release_link_test = analysistest.make(
+    _links_impl,
+    attrs = {"stripped": attr.bool()},
+    config_settings = {"//command_line_option:compilation_mode": "opt"},
+)
+
+def strip_tests(name, target_under_test):
+    """A debug build on Linux keeps what a debugger needs, and a release leaves it out."""
+    _debug_link_test(
+        name = name + "_debug_test",
+        target_compatible_with = ["@platforms//os:linux"],
+        target_under_test = target_under_test,
+    )
+    _release_link_test(
+        name = name + "_release_test",
+        stripped = True,
+        target_compatible_with = ["@platforms//os:linux"],
+        target_under_test = target_under_test,
+    )

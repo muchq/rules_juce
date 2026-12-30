@@ -1,6 +1,6 @@
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("//juce:defs.bzl", "juce_app")
-load("//tests:actions.bzl", "bundle_action_test")
+load("//tests:actions.bzl", "bundle_action_test", "strip_tests")
 
 cc_test(
     name = "host_test",
@@ -26,4 +26,9 @@ bundle_action_test(
     name = "app_action_test",
     icon = True,
     target_under_test = ":app_app",
+)
+
+strip_tests(
+    name = "app_strip",
+    target_under_test = ":app",
 )

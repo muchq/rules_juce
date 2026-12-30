@@ -11,6 +11,11 @@ juce_binary_data = _juce_binary_data
 _MAC = "@platforms//os:macos"
 _LINUX = "@platforms//os:linux"
 _APPLE = select({_MAC: True, "//conditions:default": False})
+_STRIP = select({
+    Label("//juce:linux_debug"): [],
+    _LINUX: ["-Wl,--strip-debug"],
+    "//conditions:default": [],
+})
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _ALNUM = _LETTERS + "0123456789"
 _COMPATIBLE = select({
@@ -116,7 +121,7 @@ def _app(name, bundle, srcs, deps, bundle_id, version, icon = None, info = {}, l
         stamp = 0,
         # ALSA is provided by the host at runtime. Its own glibc references
         # can be newer than the Zig sysroot used to link our executable.
-        linkopts = select({_LINUX: ["-Wl,--strip-debug", "-Wl,--allow-shlib-undefined"], "//conditions:default": []}),
+        linkopts = _STRIP + select({_LINUX: ["-Wl,--allow-shlib-undefined"], "//conditions:default": []}),
         local_defines = local_defines,
         linkstatic = True,
         deps = deps,
@@ -294,8 +299,8 @@ def juce_plugin(
             name = target + ".so",
             srcs = select({_MAC: [], "//conditions:default": sources + [Label("//juce:linux_finalize.cpp")]}),
             additional_linker_inputs = select({_LINUX: [export_map], "//conditions:default": []}),
-            linkopts = select({
-                _LINUX: ["-Wl,--version-script=$(execpath %s)" % export_map, "-Wl,--strip-debug"],
+            linkopts = _STRIP + select({
+                _LINUX: ["-Wl,--version-script=$(execpath %s)" % export_map],
                 "//conditions:default": [],
             }) + select({
                 Label("//juce:linux_strict_link"): ["-Wl,-z,defs"],
