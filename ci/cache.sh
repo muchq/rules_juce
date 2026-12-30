@@ -64,7 +64,8 @@ fi
 
 # No local disk cache, uploads or shared output base on the reader.
 flags+=(--remote_cache="http://$address" --noremote_upload_local_results --remote_download_all)
-targets=(//examples/synth:Synth_standalone)
+targets=(//examples/synth:Synth_standalone //tests/host:app)
+if [[ $(uname) == Darwin ]]; then targets+=(//tests/host:app_app); fi
 for name in Gain Delay Synth; do
     dir=$(echo "$name" | tr '[:upper:]' '[:lower:]')
     targets+=("//examples/$dir:${name}_vst3")
@@ -83,9 +84,11 @@ for example in gain delay synth; do
 done
 if [[ $(uname) == Linux ]]; then
     cmp "$work/reference/synth/Synth" bazel-bin/examples/synth/Synth
+    cmp "$work/reference/host/app" bazel-bin/tests/host/app
     # Change the actual Zig target from glibc 2.28 to 2.31.
     change=--extra_toolchains=@zig_sdk//toolchain:linux_amd64_gnu.2.31
 else
+    python3 ci/compare_bundles.py "$work/reference/host" bazel-bin/tests/host
     # Simulate an SDK identity change without installing a second Xcode.
     change=--action_env=JUCE_APPLE_SDK=changed-for-cache-test
 fi

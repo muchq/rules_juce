@@ -30,8 +30,10 @@ def expected(mode, mac):
                 yield label + "_au", "JuceBundle"
     if mode == "reuse":
         yield "//examples/synth:Synth", "CppLink"
+        yield "//tests/host:app", "CppLink"
         if mac:
             yield "//examples/synth:Synth_standalone_app", "JuceBundle"
+            yield "//tests/host:app_app", "JuceBundle"
 
 
 def verify(records, mode, mac):

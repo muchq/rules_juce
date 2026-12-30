@@ -421,7 +421,7 @@ the CI setup and is excluded from ordinary `bazel test //...` runs.
 
 The isolated build enables `--stamp` to exercise the rules' stamping policy.
 CI compares bundle paths, modes, SHA-256 hashes and symlink targets, plus
-the Linux standalone executable. It also rejects literal checkout, Bazel
+the Linux standalone and app executables. It also rejects literal checkout, Bazel
 output base and rebuild directory paths in file contents and symlink targets.
 Filesystem modification times, archive timestamps and signatures added
 by host validation are outside this comparison.
@@ -438,7 +438,7 @@ After host validation, the second worker checks out the sources and starts
 a new server from that snapshot. Bazel disables uploads and the local disk
 cache. [The log checker](ci/check_cache.py) requires remote hits for each
 example processor, format link and bundle action. CI compares the restored
-unsigned outputs with the originals, including the Linux standalone executable.
+unsigned outputs with the originals, including the Linux standalone and app executables.
 
 Finally, the worker rebuilds Gain VST3 with a changed toolchain input.
 Linux selects Zig's glibc 2.31 target in place of 2.28. macOS changes the

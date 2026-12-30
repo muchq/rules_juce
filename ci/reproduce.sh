@@ -49,12 +49,17 @@ fi
 ORIGINAL_README="$original/README.md" "$work/source/bazel-bin/ci/isolation/probe" --control
 
 cmp MODULE.bazel.lock "$work/source/MODULE.bazel.lock"
-for example in gain delay synth; do
+for example in examples/{gain,delay,synth} tests/host; do
     checks=(--reject-path "$original" --reject-path "$output_base" --reject-path "$work")
-    if [[ $example == synth && $(uname) == Linux ]]; then
-        test -x "$work/source/bazel-bin/examples/synth/Synth"
-        checks+=(--standalone Synth)
+    case "$(uname) $example" in
+        "Linux examples/synth") program=Synth ;;
+        "Linux tests/host") program=app ;;
+        *) program= ;;
+    esac
+    if [[ -n $program ]]; then
+        test -x "$work/source/bazel-bin/$example/$program"
+        checks+=(--standalone "$program")
     fi
-    python3 ci/compare_bundles.py "bazel-bin/examples/$example" \
-        "$work/source/bazel-bin/examples/$example" "${checks[@]}"
+    python3 ci/compare_bundles.py "bazel-bin/$example" \
+        "$work/source/bazel-bin/$example" "${checks[@]}"
 done
