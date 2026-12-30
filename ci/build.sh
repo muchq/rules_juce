@@ -94,4 +94,14 @@ for name in Gain Delay Synth; do
         nm -D --defined-only "$dir/$name.vst3/Contents/x86_64-linux/$name.so" | grep ' GetPluginFactory$'
     fi
 done
-tar -cf "$archive" "${files[@]}" -C ../tests host/app
+app=host/app
+if [[ $(uname) == Darwin ]]; then
+    app=host/app.app
+    plist=../tests/host/app.app/Contents/Info.plist
+    plutil -lint "$plist"
+    test "$(plutil -extract CFBundleIdentifier raw "$plist")" = com.muchq.host-app
+    test "$(plutil -extract LSApplicationCategoryType raw "$plist")" = public.app-category.music
+    icon="$(plutil -extract CFBundleIconFile raw "$plist").icns"
+    sips -g pixelWidth "../tests/host/app.app/Contents/Resources/$icon" | grep -E 'pixelWidth: 128$'
+fi
+tar -cf "$archive" "${files[@]}" -C ../tests "$app"

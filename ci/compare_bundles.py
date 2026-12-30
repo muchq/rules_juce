@@ -46,10 +46,10 @@ def manifest(root, forbidden=(), standalone=None):
     for bundle in root.iterdir():
         if bundle.suffix in {".vst3", ".component", ".app"}:
             visit(bundle)
-    if not entries:
-        raise ValueError(f"No bundles found in {root}")
     if standalone:
         visit(root / standalone)
+    if not entries:
+        raise ValueError(f"No bundles found in {root}")
     return sorted(entries)
 
 

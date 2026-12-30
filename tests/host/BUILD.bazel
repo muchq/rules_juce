@@ -1,5 +1,6 @@
-load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//juce:defs.bzl", "juce_app")
+load("//tests:actions.bzl", "bundle_action_test", "strip_tests")
 
 cc_test(
     name = "host_test",
@@ -12,13 +13,22 @@ cc_test(
 )
 
 # Run by ci/validate.sh, as a build machine may have no ALSA.
-cc_binary(
+juce_app(
     name = "app",
     srcs = ["app.cpp"],
-    linkopts = select({
-        "@platforms//os:linux": ["-Wl,--allow-shlib-undefined"],
-        "//conditions:default": [],
-    }),
-    linkstatic = True,
-    deps = ["//juce:app"],
+    bundle_id = "com.muchq.host-app",
+    icon = "icon.icns",
+    info = {"LSApplicationCategoryType": "public.app-category.music"},
+    version = "1.2.3",
+)
+
+bundle_action_test(
+    name = "app_action_test",
+    icon = True,
+    target_under_test = ":app_app",
+)
+
+strip_tests(
+    name = "app_strip",
+    target_under_test = ":app",
 )

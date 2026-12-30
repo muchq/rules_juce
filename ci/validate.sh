@@ -14,8 +14,9 @@ if [[ $(uname) == Darwin ]]; then
     validator=./pluginval.app/Contents/MacOS/pluginval
     ./delay/editor_smoke
     ./synth/editor_smoke
-    ./host/app
-    chmod -R u+w synth/Synth.app
+    chmod -R u+w host/app.app synth/Synth.app
+    codesign --force --sign - host/app.app
+    ./host/app.app/Contents/MacOS/app
     codesign --force --sign - synth/Synth.app
     python3 "$smoke" ./synth/Synth.app/Contents/MacOS/Synth
     components="$HOME/Library/Audio/Plug-Ins/Components"

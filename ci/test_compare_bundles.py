@@ -46,6 +46,11 @@ class ManifestTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "contains build path"):
             manifest(self.root, ["/tmp/rebuild"], "Synth")
 
+    def test_an_executable_needs_no_bundle_beside_it(self):
+        self.bundle.rename(self.root / "other")
+        (self.root / "app").write_bytes(b"app")
+        self.assertEqual(len(manifest(self.root, standalone="app")), 1)
+
     def test_detects_changed_bytes(self):
         self.binary.write_bytes(b"Audio")
         self.assertNotEqual(self.original, manifest(self.root))
